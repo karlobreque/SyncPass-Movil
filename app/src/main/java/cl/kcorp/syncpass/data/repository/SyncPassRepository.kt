@@ -156,16 +156,6 @@ object SyncPassRepository {
     // Caché local
     // ---------------------------------------------------------------------
 
-    private suspend fun cacheProyectos(idCoordinador: Int, items: List<Proyecto>) {
-        val d = dao ?: return
-        if (items.isEmpty()) {
-            d.clearProyectos(idCoordinador)
-            return
-        }
-        d.upsertProyectos(items.map { it.toEntity() })
-        d.deleteStaleProyectos(idCoordinador, items.map { it.idProyecto })
-    }
-
     private suspend fun cacheProyecto(item: Proyecto) {
         dao?.upsertProyectos(listOf(item.toEntity()))
     }
@@ -656,12 +646,40 @@ object SyncPassRepository {
     // Proyectos
     // ---------------------------------------------------------------------
 
+    /**
+     * Proyectos visibles según el rol:
+     * - Administrador (super usuario): todos los proyectos.
+     * - Docente: solo los que coordina o donde fue asignado como docente.
+     *
+     * No existe un fallback al catálogo completo: un docente sin proyectos
+     * asignados debe ver la lista vacía, no los proyectos de sus colegas.
+     */
+    suspend fun getProyectosVisiblesPara(usuario: Usuario): List<Proyecto> =
+        if (usuario.idRol == roleId(Role.ADMINISTRADOR)) {
+            getProyectos()
+        } else {
+            getProyectosByCoordinador(usuario.idUsuario)
+        }
+
+    suspend fun getProyectos(): List<Proyecto> {
+        val cached = dao?.proyectos()?.map { it.toModel() } ?: emptyList()
+        if (!isRemoteAvailable()) return withResponsables(cached)
+
+        return runCatching {
+            val data = SupabaseClient.select(
+                "proyecto",
+                "select=*&order=fecha_inicio.desc",
+            )
+            val items = parseList(data, Proyecto::class.java)
+            items.forEach { cacheProyecto(it) }
+            withResponsables(items)
+        }.getOrElse { withResponsables(cached) }
+    }
+
     suspend fun getProyectosByCoordinador(idUsuario: Int): List<Proyecto> {
-        val cached = dao?.proyectosByCoordinador(idUsuario)?.map { it.toModel() } ?: emptyList()
+        val cached = dao?.proyectosVisiblesParaDocente(idUsuario)?.map { it.toModel() } ?: emptyList()
         if (!isRemoteAvailable()) {
-            // En modo local cualquier docente puede ver el catálogo demo.
-            val local = cached.ifEmpty { dao?.proyectos()?.map { it.toModel() } ?: emptyList() }
-            return withResponsables(local)
+            return withResponsables(cached)
         }
 
         return runCatching {
@@ -670,9 +688,31 @@ object SyncPassRepository {
                 "select=*&id_coordinador=eq.$idUsuario&order=fecha_inicio.desc",
             )
             val items = parseList(data, Proyecto::class.java)
-            cacheProyectos(idUsuario, items)
-            withResponsables(items)
+            // Upsert sin borrar: el docente también puede ser responsable de
+            // proyectos coordinados por otra persona.
+            items.forEach { cacheProyecto(it) }
+            withResponsables((items + cached).distinctBy { it.idProyecto })
         }.getOrElse { withResponsables(cached) }
+    }
+
+    /**
+     * Eventos visibles según el rol:
+     * - Administrador: todos.
+     * - Voluntario: únicamente los eventos donde está asignado.
+     */
+    suspend fun getEventosVisiblesPara(usuario: Usuario): List<Evento> {
+        if (usuario.idRol == roleId(Role.ADMINISTRADOR)) return getEventos()
+
+        if (!isRemoteAvailable()) {
+            val cached = dao?.eventosVisiblesParaVoluntario(usuario.idUsuario)
+                ?.map { it.toModel() }
+                .orEmpty()
+            return withResponsablesEventos(cached)
+        }
+
+        return getEventos().filter { evento ->
+            evento.responsables.any { it.idDocente == usuario.idUsuario }
+        }
     }
 
     suspend fun createProyecto(

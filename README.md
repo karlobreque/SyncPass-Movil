@@ -6,7 +6,7 @@ Cliente Android en Kotlin + Jetpack Compose conectado a AWS Cognito (login) y Su
 ## Requisitos
 
 - JDK 11 o superior (probado con JDK 25).
-- Android SDK con `compileSdk 37` y la imagen del emulador instalada (el AVD `Pixel_4` usa API 29 x86).
+- Android SDK con `compileSdk 37` y la imagen del emulador instalada (el AVD `Pixel_4` usa API 33 x86_64).
 - KVM habilitado en Linux (`/dev/kvm`) para aceleración del emulador.
 
 ## Configuración de Supabase
@@ -107,3 +107,17 @@ Ocurre cuando el snapshot de arranque rápido (Quick Boot) se corrompe y el proc
 En Android Studio equivale a: Device Manager → menú del AVD → **Cold Boot Now**
 (o **Wipe Data** si persiste). Para evitar que se repita, desactivar *Quick Boot*
 en la configuración del AVD.
+
+**El emulador Pixel 4 quedó funcionando con API 37.** El bucle inicial no era un
+fallo general de la imagen: el AVD tenía estado mezclado (`target=android-33` en el
+`.ini` y `android-37.0` en `config.ini`) y un snapshot de Quick Boot corrupto.
+La configuración estable es:
+
+- Imagen `system-images/android-37.0/default/x86_64`.
+- `hw.gpu.mode=software` para evitar el crash de QEMU con la GPU AMD.
+- `fastboot.forceColdBoot=yes` y `fastboot.forceFastBoot=no`.
+- `hw.ramSize=3072` (el emulador asigna ~4 GB para API 37).
+- Arranque limpio: `-wipe-data -no-snapshot`.
+
+Verificado: arranca en ~25-30 s, `sys.boot_completed=1` y la app se instala y ejecuta.
+Si se necesita una alternativa más liviana, la imagen API 33 también está instalada.

@@ -2,6 +2,7 @@ package cl.kcorp.syncpass.ui.panels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cl.kcorp.syncpass.data.auth.UserSession
 import cl.kcorp.syncpass.data.location.LocationSnapshot
 import cl.kcorp.syncpass.data.location.LocationValidator
 import cl.kcorp.syncpass.data.location.ValidacionUbicacion
@@ -38,10 +39,19 @@ class VoluntarioViewModel : ViewModel() {
 
     private var processing = false
 
-    fun loadEventos() {
+    fun loadEventos(session: UserSession) {
         viewModelScope.launch {
             _state.update { it.copy(loading = true) }
-            val eventos = SyncPassRepository.getEventos()
+            val usuario = SyncPassRepository.getOrCreateUsuario(
+                session.email,
+                session.name,
+                session.role,
+            )
+            val eventos = if (usuario != null) {
+                SyncPassRepository.getEventosVisiblesPara(usuario)
+            } else {
+                emptyList()
+            }
             val metricas = eventos.associate { evento ->
                 evento.idEvento to SyncPassRepository.getMetricasEvento(evento.idEvento)
             }

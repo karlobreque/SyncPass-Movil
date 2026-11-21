@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class BeneficiarioUiState(
     val tab: Int = 0,
@@ -74,6 +77,11 @@ class BeneficiarioViewModel : ViewModel() {
 
     fun inscribirse(evento: Evento) {
         val usuario = _state.value.usuario ?: return
+        val hoy = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        if (evento.fechaInicio.take(10) < hoy) {
+            _state.update { it.copy(error = "El evento ya finalizó; no es posible inscribirse.") }
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(error = null, notice = null) }
             val inscripcion = SyncPassRepository.inscribirse(usuario.idUsuario, evento.idEvento)

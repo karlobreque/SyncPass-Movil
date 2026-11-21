@@ -71,7 +71,7 @@ class DocenteViewModel : ViewModel() {
             }
             val voluntarios = SyncPassRepository.getVoluntarios()
             val proyectos = if (usuario != null) {
-                SyncPassRepository.getProyectosByCoordinador(usuario.idUsuario)
+                SyncPassRepository.getProyectosVisiblesPara(usuario)
             } else {
                 emptyList()
             }

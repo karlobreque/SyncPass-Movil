@@ -12,6 +12,19 @@ interface SyncPassDao {
     @Query("SELECT * FROM proyecto_cache WHERE idCoordinador = :idCoordinador ORDER BY fechaInicio DESC")
     suspend fun proyectosByCoordinador(idCoordinador: Int): List<ProyectoEntity>
 
+    /**
+     * Proyectos donde el docente es coordinador o fue asignado como docente
+     * responsable. Evita que un docente vea proyectos de otros docentes.
+     */
+    @Query(
+        "SELECT DISTINCT p.* FROM proyecto_cache p " +
+            "LEFT JOIN responsable_cache r ON r.tipoEntidad = 'PROYECTO' " +
+            "AND r.idEntidad = p.idProyecto AND r.rol = 'DOCENTE' " +
+            "WHERE p.idCoordinador = :idUsuario OR r.idUsuario = :idUsuario " +
+            "ORDER BY p.fechaInicio DESC",
+    )
+    suspend fun proyectosVisiblesParaDocente(idUsuario: Int): List<ProyectoEntity>
+
     @Query("SELECT * FROM proyecto_cache ORDER BY fechaInicio DESC")
     suspend fun proyectos(): List<ProyectoEntity>
 
@@ -98,6 +111,16 @@ interface SyncPassDao {
 
     @Query("SELECT * FROM evento_cache ORDER BY fechaInicio ASC")
     suspend fun eventos(): List<EventoEntity>
+
+    /** Eventos donde el voluntario está asignado explícitamente. */
+    @Query(
+        "SELECT DISTINCT e.* FROM evento_cache e " +
+            "INNER JOIN responsable_cache r ON r.tipoEntidad = 'EVENTO' " +
+            "AND r.idEntidad = e.idEvento " +
+            "WHERE r.idUsuario = :idUsuario AND r.rol = 'VOLUNTARIO' " +
+            "ORDER BY e.fechaInicio ASC",
+    )
+    suspend fun eventosVisiblesParaVoluntario(idUsuario: Int): List<EventoEntity>
 
     @Query("SELECT * FROM evento_cache WHERE idProyecto = :idProyecto ORDER BY fechaInicio ASC")
     suspend fun eventosByProyecto(idProyecto: Int): List<EventoEntity>

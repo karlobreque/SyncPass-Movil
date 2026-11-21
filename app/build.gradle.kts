@@ -51,8 +51,8 @@ android {
         applicationId = "cl.kcorp.syncpass"
         minSdk = 24
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.6.0"
+        versionCode = 3
+        versionName = "1.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

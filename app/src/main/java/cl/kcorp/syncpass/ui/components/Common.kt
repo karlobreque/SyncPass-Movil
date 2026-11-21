@@ -4,10 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -37,6 +38,7 @@ import cl.kcorp.syncpass.ui.theme.BrandSuccess
 import cl.kcorp.syncpass.ui.theme.BrandWarning
 import cl.kcorp.syncpass.ui.theme.DangerSoftLight
 import cl.kcorp.syncpass.ui.theme.InfoSoftLight
+import cl.kcorp.syncpass.ui.theme.LocalDarkTheme
 import cl.kcorp.syncpass.ui.theme.SuccessSoftLight
 import cl.kcorp.syncpass.ui.theme.WarningSoftLight
 
@@ -123,18 +125,73 @@ fun PanelHeader(title: String, subtitle: String) {
 }
 
 @Composable
-fun SectionTitle(title: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+fun SectionTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    accent: Color? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (accent != null) {
+                Box(
+                    modifier = Modifier
+                        .size(9.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(accent),
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = accent ?: MaterialTheme.colorScheme.onSurface,
+            )
+        }
         action?.invoke()
+    }
+}
+
+/**
+ * Tarjeta con acento de color para diferenciar bloques dentro de un panel.
+ * Usa una franja superior, un fondo levemente teñido y un borde del mismo color.
+ */
+@Composable
+fun AccentCard(
+    accent: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val dark = LocalDarkTheme.current
+    val container = accent
+        .copy(alpha = if (dark) 0.12f else 0.05f)
+        .compositeOver(MaterialTheme.colorScheme.surface)
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = container),
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, accent.copy(alpha = if (dark) 0.45f else 0.30f)),
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .background(accent),
+            )
+            Column(
+                modifier = Modifier.padding(16.dp),
+                content = content,
+            )
+        }
     }
 }
 
@@ -162,7 +219,7 @@ fun InfoRow(label: String, value: String) {
 
 @Composable
 fun StatusChip(text: String, positive: Boolean) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalDarkTheme.current
     val normalized = text.uppercase()
     val isDanger = listOf("CANCELADO", "BLOQUEADO", "INACTIVO", "ERROR").any { normalized.contains(it) }
     val isWarning = listOf("PENDIENTE", "PROGRAMADO", "PLANIFICADO").any { normalized.contains(it) }
@@ -342,9 +399,10 @@ fun LoadingMessage(text: String = "Cargando...") {
 
 @Composable
 fun InfoBanner(message: String, modifier: Modifier = Modifier) {
+    val dark = LocalDarkTheme.current
     Surface(
-        color = InfoSoftLight,
-        contentColor = Color(0xFF2D5FC4),
+        color = if (dark) Color(0xFF1D2D4A) else InfoSoftLight,
+        contentColor = if (dark) Color(0xFF93C5FD) else Color(0xFF2D5FC4),
         shape = RoundedCornerShape(11.dp),
         modifier = modifier.fillMaxWidth(),
     ) {

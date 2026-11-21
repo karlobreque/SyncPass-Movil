@@ -23,23 +23,31 @@ El acceso rápido permite elegir un **rol** y luego uno de sus **perfiles fictic
 
 | Rol | Perfiles disponibles | Uso principal |
 | --- | --- | --- |
-| Administrador | Administrador Demo, Coordinador General | Gestionar usuarios y revisar todos los paneles. |
-| Docente | Docente Demo, Docente de Huerto, Docente Vespertino | Crear proyectos/eventos, asignar responsables, ver QR e informes. |
-| Voluntario | Voluntario Demo, Voluntaria de Acreditación, Voluntario de Huerto | Acreditar asistencia con QR + GPS. |
-| Beneficiario | Beneficiario Demo, Ana Rojas, Bruno Silva, Carla Méndez | Inscribirse, mostrar QR y responder la encuesta. |
+| Administrador | Vicente Rojas, Camila Fuentes | Gestionar usuarios y revisar todos los paneles. |
+| Docente | Andrés Morales, Paula Herrera, Rodrigo Salinas | Crear proyectos/eventos, asignar responsables, ver QR e informes. |
+| Voluntario | Matías Contreras, Fernanda Ríos, Javier Peña | Acreditar asistencia con QR + GPS. |
+| Beneficiario | Jorge Aquino, Ana Rojas, Bruno Silva, Carla Méndez | Inscribirse, mostrar QR y responder la encuesta. |
 
-Perfiles base y correos:
+Perfiles y correos corporativos:
 
-| Rol | Correo | Nombre en la app |
+| Rol | Nombre | Correo |
 | --- | --- | --- |
-| Administrador | `pinkyfloresflores@gmail.com` | Administrador Demo |
-| Docente | `docente@duocuc.cl` | Docente Demo |
-| Voluntario | `voluntario@duocuc.cl` | Voluntario Demo |
-| Beneficiario | `je.aquino@duouc.cl` | Beneficiario Demo |
+| Administrador | Vicente Rojas | `vicente.rojas@syncpass.cl` |
+| Administrador | Camila Fuentes | `camila.fuentes@syncpass.cl` |
+| Docente | Andrés Morales | `andres.morales@syncpass.cl` |
+| Docente | Paula Herrera | `paula.herrera@syncpass.cl` |
+| Docente | Rodrigo Salinas | `rodrigo.salinas@syncpass.cl` |
+| Voluntario | Matías Contreras | `matias.contreras@syncpass.cl` |
+| Voluntario | Fernanda Ríos | `fernanda.rios@syncpass.cl` |
+| Voluntario | Javier Peña | `javier.pena@syncpass.cl` |
+| Beneficiario | Jorge Aquino | `jorge.aquino@syncpass.cl` |
+| Beneficiario | Ana Rojas | `ana.rojas@syncpass.cl` |
+| Beneficiario | Bruno Silva | `bruno.silva@syncpass.cl` |
+| Beneficiario | Carla Méndez | `carla.mendez@syncpass.cl` |
 
-> El correo del beneficiario se escribe **exactamente** como `je.aquino@duouc.cl`, tal como está sembrado en la base local y en `DemoAuth`. No lo “corrijas” a `@duocuc.cl` si vas a probar el acceso demo.
+> Todos los perfiles demo usan el dominio corporativo `@syncpass.cl` y se muestran como **Rol - Nombre Apellido** en el acceso rápido.
 >
-> Los perfiles adicionales se crean automáticamente en Room al entrar por primera vez con ellos.
+> Los perfiles adicionales (por ejemplo, beneficiarios de otros talleres) se crean automáticamente en Room al entrar por primera vez con ellos.
 
 ## 2.1 Perfiles, responsables y voluntarios
 
@@ -56,7 +64,7 @@ Perfiles base y correos:
 
 1. Abrir la app sin credenciales de Supabase configuradas.
 2. En la pantalla de login, bajar hasta **“Acceso rápido de demostración”**.
-3. Elegir el rol en la fila de botones. Por defecto aparece **Voluntario**.
+3. Elegir el rol en la fila de botones. Por defecto aparece **Administrador**.
 4. Elegir uno de los perfiles listados para ese rol.
 5. La app abre el panel correspondiente con datos ficticios locales.
 
@@ -83,13 +91,16 @@ La base local se siembra automáticamente **solo si Room está vacía**.
 
 | Elemento | Identificador | Detalle |
 | --- | --- | --- |
-| Proyecto | `101` | “Alfabetización Digital para Vecinos”. |
-| Evento sin coordenadas | `201` | “Taller de Smartphone Básico”. Registra `SIN_VALIDACION`. |
-| Evento georreferenciado | `202` | “Trámites Digitales en Línea”, radio 100 m. Permite probar validación y bloqueo. |
-| Evento adicional | `203` | “Huerto Urbano: Primera Jornada”, sin coordenadas. |
-| Beneficiario | `4` | `je.aquino@duouc.cl`. |
-| Inscripciones | `301`–`305` | Con asistencias y encuestas de ejemplo. |
+| Proyecto docente 1 | `101` | “Alfabetización Digital para Vecinos” (Andrés Morales). |
+| Proyecto docente 2 | `102` | “Taller de Huerto Comunitario” (Paula Herrera). |
+| Proyecto docente 3 | `103` | “Talleres Digitales Nocturnos” (Rodrigo Salinas). |
+| Proyecto compartido | `104` | “Ciudadanía Digital para Adultos Mayores” (Andrés Morales y Paula Herrera). |
+| Eventos | `201`–`212` | 7 pasados con registros completos y 5 futuros solo programados. |
+| Beneficiarios | `4`–`22` | 14 beneficiarios de ejemplo; el base es `jorge.aquino@syncpass.cl`. |
+| Inscripciones | `301`–`405` | 105 inscripciones con asistencias y encuestas de ejemplo. |
 
+> Cada docente solo ve su proyecto y sus eventos; el administrador ve todos.
+>
 > Si la app ya tenía datos de una versión anterior, el seed no se ejecuta. Para forzar el dataset: desinstalar la app o borrar sus datos desde Ajustes.
 
 ---
@@ -104,7 +115,7 @@ La base local se siembra automáticamente **solo si Room está vacía**.
 
 ### Docente
 
-1. Entrar como Docente y elegir el perfil **Docente Demo**.
+1. Entrar como Docente y elegir el perfil **Andrés Morales**.
 2. Ir a **Proyectos** y editar “Alfabetización Digital para Vecinos”.
 3. Verificar docentes y voluntarios a cargo; agregar o quitar un voluntario.
 4. Abrir **Historial de responsables** y mostrar la alta o baja registrada.

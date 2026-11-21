@@ -1,7 +1,7 @@
 # Registro de trabajo
 
 > **Para qué sirve:** tener en un solo lugar qué se hizo, cuándo, en qué archivos y cómo se verificó. Se lee la sesión más reciente y no hace falta buscar en todo el proyecto.
-> **Última actualización:** 2026-11-17 (sesión `1.6.0`).
+> **Última actualización:** 2026-11-21 (sesión `1.7.0`).
 > **Regla:** cada sesión agrega una entrada al inicio. No se reescribe el historial. El detalle normativo vive en `CAMBIOS.md`; las métricas completas viven en `AVANCES.md`.
 
 ---
@@ -13,6 +13,185 @@
 3. Si necesitas el detalle completo, abre el documento enlazado.
 4. Para continuar el trabajo, revisa **Pendientes**.
 5. Antes de tocar un archivo, confirma en `MAP.md` si es de trabajo o si no debe modificarse.
+
+---
+
+## Sesión 2026-11-21 — versión `1.7.0`
+
+### Objetivo
+
+Alinear la demo con la separación de actividades por docente, ampliar los datos ficticios, dar una imagen corporativa a los perfiles y agregar modo oscuro con preferencia persistente.
+
+### Cambios realizados
+
+#### 1. Visibilidad por rol
+
+- Cada docente ve solo los proyectos donde es coordinador o responsable docente.
+- Cada voluntario ve solo los eventos donde está asignado.
+- El administrador (super usuario) sigue viendo todos los proyectos, eventos y usuarios.
+- Se eliminó el fallback que mostraba todo el catálogo local cuando un docente no tenía proyectos.
+
+#### 2. Dataset demo ampliado
+
+- 3 docentes, 4 proyectos (uno compartido por dos docentes), 12 eventos y 3 voluntarios.
+- 14 beneficiarios y 105 inscripciones con asistencias y encuestas para los informes.
+- Room sube a la versión `8`; al ser una demo se regenera el seed.
+
+#### 3. Perfiles y credenciales corporativas
+
+- Los perfiles se muestran como **Rol - Nombre Apellido** en el acceso rápido.
+- Todos los correos usan el dominio `@syncpass.cl` (`nombre.apellido@syncpass.cl`).
+- Los nombres de usuario también se alinearon con el correo.
+
+#### 4. Saludos personalizados
+
+- “Hola, Nombre” en los paneles de Administrador, Docente, Voluntario y Beneficiario.
+- Se usa el primer nombre del perfil autenticado.
+
+#### 5. Modo oscuro
+
+- Selector **Automático / Claro / Oscuro** en el login y en la barra superior.
+- La preferencia se guarda en `SharedPreferences` y sobrevive al cierre de la app.
+- Las barras de estado y navegación se ajustan al tema activo.
+- `InfoBanner`, `StatusChip` y la confirmación de login se adaptaron al modo oscuro.
+
+#### 6. Flujo QR del beneficiario
+
+- El pase QR se habilita al inscribirse (RF-10 / CU-03).
+- El voluntario lo escanea en terreno para acreditar la asistencia (RF-11 / CU-04).
+- La tarjeta muestra el estado **Asistió** y un aviso para presentar el pase al voluntario.
+
+#### 7. Desglose por evento en el resumen del docente
+
+- El resumen muestra el **proyecto actual** con sus fechas y estado.
+- Nueva tarjeta **Eventos del proyecto** con todos los eventos (no solo 4).
+- Cada evento muestra nombre, fecha, recinto, estado, **inscritos**, **asistencias** y **encuestas**.
+- El próximo evento ahora indica cuántos inscritos tiene sobre el total de cupos.
+- Si el docente tiene varios proyectos, aparecen botones para cambiar de proyecto sin salir del resumen.
+
+#### 8. Bloques visualmente distintos en el resumen docente
+
+- **Próximo evento:** acento rojo/coral.
+- **Proyectos activos:** acento azul.
+- **Eventos del proyecto:** acento verde.
+- Cada bloque usa `AccentCard`: franja superior, borde y fondo levemente teñido, además de un punto y título del mismo color.
+- Se mantiene la legibilidad en modo claro y oscuro.
+
+#### 9. Sincronización compacta
+
+- Se eliminó la fila permanente “SINCRONIZACIÓN / Sin registros pendientes / Sincronizar ahora”.
+- En su lugar hay un icono **⟳** junto a la fecha, con contador de pendientes.
+- Al presionarlo se abre un menú con el mensaje de estado y la acción **Sincronizar ahora**.
+- El mensaje de modo local sigue disponible dentro del menú.
+
+#### 10. Limpieza de avisos de modo local
+
+- Se quitaron los banners persistentes “Modo local/demo activo” del dashboard y de los paneles.
+- El detalle del modo local se mantiene únicamente dentro del menú del icono de sincronización.
+- Con esto la pantalla prioriza el saludo, el proyecto, las métricas y los eventos.
+
+#### 11. Métricas contrastantes y coherencia temporal
+
+- Se amplió el seed a 9 eventos: 6 pasados y 3 futuros.
+- Los eventos pasados quedan `FINALIZADO` con asistencias, encuestas y comentarios; los futuros quedan `PROGRAMADO` sin registros.
+- Se agregaron ejemplos de métricas muy buenas y muy malas para analizar decisiones:
+
+| Evento | Inscritos | Asistencias | Encuestas | Satisfacción |
+| --- | ---: | ---: | ---: | ---: |
+| 201 — Smartphone Básico | 12 | 11 (92%) | 10 | 3.70 |
+| 202 — Trámites Digitales | 10 | 2 (20%) | 2 | 1.50 |
+| 203 — Huerto Primera Jornada | 10 | 2 (20%) | 2 | 1.50 |
+| 204 — Correo y Trámites | 10 | 8 (80%) | 6 | 3.17 |
+| 205 — Seguridad Digital | 9 | 3 (33%) | 2 | 1.50 |
+| 206 — Huerto Segunda Jornada | 12 | 11 (92%) | 9 | 3.89 |
+| 207, 208 y 209 | 7, 8 y 9 | 0 | 0 | — |
+
+- El bloque **Próximo evento** ahora toma el siguiente evento futuro, no el primero pasado.
+- El beneficiario no puede inscribirse a eventos pasados; los pasados ya no muestran un pase QR vigente.
+- El resumen del docente sigue mostrando todos los eventos, con el detalle de cada uno para comparar.
+
+#### 12. Proyecto compartido por dos docentes
+
+- Se agregó el proyecto `104` **“Ciudadanía Digital para Adultos Mayores”**.
+- Andrés Morales es el coordinador y **Paula Herrera también queda como docente responsable** del mismo proyecto.
+- Ambos ven el proyecto en su panel y la tarjeta muestra **“Docentes a cargo: Andrés Morales, Paula Herrera”**.
+- Los eventos `210`, `211` y `212` también tienen a ambos docentes como responsables, además del voluntario Matías Contreras.
+- El evento pasado `210` tiene 8 inscritos, 6 asistencias, 4 encuestas y satisfacción 3.25/4; los futuros `211` y `212` quedan solo programados.
+- Esto permite probar la asignación múltiple de docentes y la interacción de la API/repositorio con varios responsables.
+
+#### 13. Grabación automática de la demo
+
+- Se agregó `tools/demo_80s.py`, que automatiza el flujo completo por roles.
+- Graba en dos segmentos verticales (720×1280, MP4/H.264) y los une con `ffmpeg`.
+- La grabación empieza después del login, así que **el acceso rápido demo no aparece**.
+- El segmento docente muestra resumen, creación de proyecto con dos docentes, creación de evento y recorrido por pestañas.
+- El segmento beneficiario muestra perfil, eventos, inscripción al evento nuevo y pase QR.
+- Duración final: ~90 s (54 s docente + 36 s beneficiario).
+- Documentación: `docs/DEMO_AUTOMATICA.md`.
+
+#### 14. Acceso rápido vuelve a Administrador
+
+- Al cerrar sesión, el bloque **Acceso rápido de demostración** ahora queda seleccionado en **Administrador**.
+- Antes podía quedar en el último rol usado o en Voluntario por defecto.
+- Archivo: `ui/login/LoginScreen.kt`.
+- Verificación: login → entrar como Administrador → Salir → la fila de roles queda en Administrador.
+
+### Archivos principales
+
+| Archivo | Cambio |
+| --- | --- |
+| `data/auth/DemoAuth.kt` | Nombres, correos y etiqueta `Rol - Nombre Apellido`. |
+| `data/local/LocalSeed.kt` | Seed de 3 docentes, 4 proyectos, 12 eventos y 105 inscripciones. |
+| `data/local/SyncPassDao.kt` | Consultas de proyectos por docente y eventos por voluntario. |
+| `data/local/SyncPassDatabase.kt` | Versión de Room 8. |
+| `data/repository/SyncPassRepository.kt` | Reglas de visibilidad por rol. |
+| `ui/panels/*` | Saludos por perfil, filtros, estado QR y desglose por evento del docente. |
+| `ui/components/Common.kt` | `AccentCard` y `SectionTitle` con acento de color. |
+| `ui/components/SyncStatusButton.kt` | Icono de sincronización con contador y menú de estado. |
+| `ui/dashboard/DashboardScreen.kt` | Integración del icono de sincronización en la fila de fecha. |
+| `ui/panels/AdminPanel.kt`, `DocentePanel.kt`, `VoluntarioPanel.kt`, `BeneficiarioPanel.kt` | Retiro de banners de modo local. |
+| `data/local/LocalSeed.kt` | 12 eventos, proyecto compartido por dos docentes y métricas contrastantes. |
+| `tools/demo_80s.py` | Automatización de la demo y grabación por segmentos. |
+| `ui/login/LoginScreen.kt` | Rol inicial del acceso rápido: Administrador. |
+| `ui/panels/BeneficiarioViewModel.kt` | Bloqueo de inscripción a eventos pasados. |
+| `ui/theme/ThemeMode.kt` | Enum de tema y persistencia. |
+| `ui/components/ThemeModeSelector.kt` | Selector compacto y menú de tema. |
+| `ui/theme/Theme.kt` | `LocalDarkTheme` y proveedor del tema. |
+| `MainActivity.kt` | Estado del tema, persistencia y barras del sistema. |
+
+### Verificación ejecutada
+
+| Prueba | Resultado |
+| --- | --- |
+| `./gradlew :app:assembleDebug` | ✅ Compila |
+| Emulador Pixel 4 / Android 17 | ✅ Modo oscuro, persistencia y barras del sistema |
+| Login Docente / Voluntario / Beneficiario / Administrador | ✅ Saludo con el nombre del perfil |
+| Aislamiento de proyectos | ✅ Cada docente ve su proyecto; el admin ve los 3 |
+| QR del beneficiario | ✅ Disponible al inscribirse y escaneable por el voluntario |
+| Desglose por evento | ✅ Proyecto, inscritos, asistencias y encuestas visibles por evento |
+| Bloques distinguibles | ✅ Rojo, azul y verde en modo claro y oscuro |
+| Sincronización compacta | ✅ Icono ⟳, contador de pendientes y mensaje al presionar |
+| Pantalla limpia | ✅ Sin avisos persistentes de modo local |
+| Métricas de decisión | ✅ Contraste 92%/3.7 vs. 20%/1.5 |
+| Fechas coherentes | ✅ Futuros programados sin registros; pasados finalizados con todo |
+| Proyecto con dos docentes | ✅ Visible para Andrés y Paula; muestra ambos responsables |
+| Video demo | ✅ MP4 vertical 720×1280, ~90 s, sin acceso demo |
+| Rol inicial | ✅ Tras logout, acceso rápido en Administrador |
+
+### Documentación actualizada
+
+- `docs/CAMBIOS.md`: versión `1.7.0`.
+- `docs/users.md`: perfiles, correos y dataset.
+- `docs/README.md`: funcionalidades y credenciales.
+- `docs/AVANCES.md`: dataset ampliado.
+- `docs/MOCKUPS.md` y `docs/mockups/index.html`: nombres/correos de ejemplo.
+- `docs/MAP.md`: archivos nuevos y versión de Room.
+
+### Pendientes
+
+- [ ] Revisar el resto de los mockups ASCII si se quiere actualizar cada nombre de ejemplo.
+- [ ] Probar el modo oscuro en un dispositivo físico.
+- [ ] Separar formalmente el rol “Administrador de la Aplicación” del resto de administradores, si la rúbrica lo exige.
 
 ---
 
@@ -603,4 +782,4 @@ Mejorar la captura de fechas y horas, hacer explícita la relación proyecto–e
 - Login demo por rol.
 - Pruebas unitarias y documentación inicial.
 
-Detalle completo en `CAMBIOS.md`, sección `7. 1.0.0-demo`.
+Detalle completo en `CAMBIOS.md`, sección `9. 1.0.0-demo`.

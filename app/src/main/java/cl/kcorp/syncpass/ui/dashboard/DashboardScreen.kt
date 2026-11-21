@@ -34,22 +34,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.kcorp.syncpass.data.auth.Role
 import cl.kcorp.syncpass.data.auth.UserSession
-import cl.kcorp.syncpass.data.remote.SupabaseConfig
 import cl.kcorp.syncpass.ui.components.BrandLockup
-import cl.kcorp.syncpass.ui.components.InfoBanner
 import cl.kcorp.syncpass.ui.components.LiveClock
+import cl.kcorp.syncpass.ui.components.SyncStatusButton
+import cl.kcorp.syncpass.ui.components.ThemeModeSelector
 import cl.kcorp.syncpass.ui.panels.AdminPanel
 import cl.kcorp.syncpass.ui.panels.BeneficiarioPanel
 import cl.kcorp.syncpass.ui.panels.DocentePanel
 import cl.kcorp.syncpass.ui.panels.VoluntarioPanel
 import cl.kcorp.syncpass.ui.theme.BrandPrimary
 import cl.kcorp.syncpass.ui.theme.BrandPrimaryDark
+import cl.kcorp.syncpass.ui.theme.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     session: UserSession,
     onLogout: () -> Unit,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeModeChange: (ThemeMode) -> Unit = {},
 ) {
     val viewModel: DashboardViewModel = viewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -64,13 +67,17 @@ fun DashboardScreen(
                             containerColor = MaterialTheme.colorScheme.surface,
                             titleContentColor = MaterialTheme.colorScheme.onSurface,
                         ),
-                        title = { BrandLockup(size = 36.dp) },
+                        title = { BrandLockup(size = 32.dp) },
                         actions = {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(end = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(end = 2.dp),
                             ) {
+                                ThemeModeSelector(
+                                    mode = themeMode,
+                                    onModeChange = onThemeModeChange,
+                                )
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                     shape = RoundedCornerShape(50),
@@ -116,11 +123,19 @@ fun DashboardScreen(
                             .padding(horizontal = 16.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        SyncStatusButton(
+                            pending = state.pendingSync,
+                            syncing = state.syncing,
+                            message = state.syncMessage,
+                            onSync = viewModel::syncNow,
+                        )
                         Text(
                             text = "Hoy",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 4.dp),
                         )
                         LiveClock()
                     }
@@ -134,50 +149,6 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            if (!SupabaseConfig.isConfigured) {
-                InfoBanner(
-                    message = "Modo local/demo activo: datos ficticios guardados en el dispositivo. " +
-                        "La integración remota se habilitará al configurar Supabase.",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            } else if (state.pendingSync > 0) {
-                InfoBanner(
-                    message = "${state.pendingSync} registro(s) pendiente(s) de sincronizar.",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "SINCRONIZACIÓN",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = state.syncMessage ?: if (state.pendingSync > 0) {
-                            "${state.pendingSync} registro(s) pendiente(s)."
-                        } else {
-                            "Sin registros pendientes."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-                TextButton(
-                    onClick = viewModel::syncNow,
-                    enabled = !state.syncing,
-                ) {
-                    Text(if (state.syncing) "Sincronizando…" else "Sincronizar ahora")
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
             Box(modifier = Modifier.weight(1f)) {
                 when (session.role) {
                     Role.ADMINISTRADOR -> AdminPanel(session)

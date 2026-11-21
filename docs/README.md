@@ -23,6 +23,7 @@ Aplicación Android nativa en Kotlin para la gestión de proyectos de vinculaci�
 | [MOCKUPS.md](MOCKUPS.md) | Wireframes en texto y trazabilidad visual. |
 | [mockups/index.html](mockups/index.html) | **Presentación visual interactiva** (15 pantallas Android + 5 Web). |
 | [users.md](users.md) | Credenciales y cuentas de demostración (datos ficticios). |
+| [DEMO_AUTOMATICA.md](DEMO_AUTOMATICA.md) | Grabación automática del video demo (~90 s, vertical, sin acceso demo). |
 
 ---
 
@@ -77,10 +78,12 @@ Si `SUPABASE_URL` y `SUPABASE_ANON_KEY` están vacíos (situación actual), la a
 
 | Rol | Correo | Panel |
 | --- | --- | --- |
-| Administrador | `pinkyfloresflores@gmail.com` | Usuarios y roles |
-| Docente | `docente@duocuc.cl` | Proyectos, eventos, QR e informes |
-| Voluntario | `voluntario@duocuc.cl` | Escáner QR y validación GPS |
-| Beneficiario | `je.aquino@duouc.cl` | Inscripciones, pase QR y encuesta |
+| Administrador | `vicente.rojas@syncpass.cl` | Usuarios y roles |
+| Docente | `andres.morales@syncpass.cl` | Proyectos, eventos, QR e informes |
+| Voluntario | `matias.contreras@syncpass.cl` | Escáner QR y validación GPS |
+| Beneficiario | `jorge.aquino@syncpass.cl` | Inscripciones, pase QR y encuesta |
+
+> Todos los perfiles demo usan el dominio corporativo `@syncpass.cl` y se listan como **Rol - Nombre Apellido**.
 
 Las cuentas institucionales de Cognito siguen disponibles desde el formulario normal. Ver [users.md](users.md).
 
@@ -107,16 +110,23 @@ Las cuentas institucionales de Cognito siguen disponibles desde el formulario no
 
 - Autenticación con AWS Cognito y sesión persistente.
 - Acceso demo local por rol cuando no hay backend.
-- Gestión de usuarios y roles (administrador).
+- Perfiles demo con formato **Rol - Nombre Apellido** y correos corporativos `@syncpass.cl`.
+- Saludo personalizado con el nombre del perfil en los cuatro paneles.
+- Modo oscuro con selector **Automático / Claro / Oscuro**, persistente entre sesiones.
+- Gestión de usuarios y roles (administrador), con visibilidad global solo para el administrador.
 - CRUD de proyectos y eventos (docente), con responsables docentes/voluntarios, historial de asignaciones, región, comuna, radio cerrado y validación del período del proyecto.
-- Acceso demo con selector de rol y varios perfiles ficticios por rol.
-- Generación y lectura de códigos QR de asistencia.
+- Aislamiento por docente: cada docente ve solo sus proyectos y eventos; cada voluntario, solo sus eventos asignados.
+- Generación y lectura de códigos QR de asistencia: el beneficiario obtiene su pase al inscribirse y el voluntario lo escanea para acreditar.
 - Validación GPS con radio de 20/40/60/80/100 m, tolerancia por precisión y bloqueo fuera de rango.
 - Configuración del punto GPS del evento desde su tarjeta: ubicación actual o enlace de Google Maps, con aviso de precisión y opción de quitar. No se exige al crear.
 - Inscripción/cancelación de beneficiarios y encuesta de satisfacción.
-- Métricas e informes por evento y proyecto.
+- Métricas e informes por evento y proyecto, con desglose de inscritos/asistencias/encuestas por evento en el resumen del docente.
+- Resumen docente con bloques diferenciados por color: próximo evento, proyectos activos y detalle por evento.
+- Dataset con eventos pasados de métricas contrastantes (muy buenas y muy malas) y futuros solo programados, para análisis y toma de decisiones.
+- Proyecto compartido por dos docentes (`104`) para probar responsables múltiples y visibilidad compartida.
+- Grabación automática de la demo en MP4 vertical de ~90 s, por segmentos y sin mostrar el acceso demo.
 - Persistencia offline con Room y cola explícita de sincronización.
-- Sincronización manual desde el dashboard y automática con WorkManager.
+- Sincronización manual desde un icono compacto con contador de pendientes y automática con WorkManager.
 - Pruebas unitarias y reporte JaCoCo.
 
 ## 6. Limitaciones conocidas

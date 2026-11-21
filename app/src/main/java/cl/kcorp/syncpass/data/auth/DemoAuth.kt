@@ -14,78 +14,85 @@ object DemoAuth {
         val email: String,
         val name: String,
         val description: String,
-    )
+    ) {
+        /** Etiqueta ordenada para listar perfiles: "Rol - Nombre Apellido". */
+        val displayName: String
+            get() = when (role) {
+                Role.ADMINISTRADOR -> "Administrador de la Aplicación - $name"
+                else -> "${role.label} - $name"
+            }
+    }
 
     val accounts: List<DemoAccount> = listOf(
         DemoAccount(
             role = Role.ADMINISTRADOR,
-            email = "pinkyfloresflores@gmail.com",
-            name = "Administrador Demo",
-            description = "Gestión de usuarios y roles",
+            email = "vicente.rojas@syncpass.cl",
+            name = "Vicente Rojas",
+            description = "Administrador de la aplicación: ve todos los proyectos y usuarios",
         ),
         DemoAccount(
             role = Role.ADMINISTRADOR,
-            email = "coordinador@demo.cl",
-            name = "Coordinador General",
-            description = "Supervisión de todos los paneles",
+            email = "camila.fuentes@syncpass.cl",
+            name = "Camila Fuentes",
+            description = "Coordinación general y supervisión de todos los paneles",
         ),
         DemoAccount(
             role = Role.DOCENTE,
-            email = "docente@duocuc.cl",
-            name = "Docente Demo",
+            email = "andres.morales@syncpass.cl",
+            name = "Andrés Morales",
             description = "Alfabetización Digital para Vecinos",
         ),
         DemoAccount(
             role = Role.DOCENTE,
-            email = "docente.huerto@demo.cl",
-            name = "Docente de Huerto",
+            email = "paula.herrera@syncpass.cl",
+            name = "Paula Herrera",
             description = "Taller de Huerto Comunitario",
         ),
         DemoAccount(
             role = Role.DOCENTE,
-            email = "docente.noche@demo.cl",
-            name = "Docente Vespertino",
-            description = "Talleres en horario nocturno",
+            email = "rodrigo.salinas@syncpass.cl",
+            name = "Rodrigo Salinas",
+            description = "Talleres Digitales Nocturnos",
         ),
         DemoAccount(
             role = Role.VOLUNTARIO,
-            email = "voluntario@duocuc.cl",
-            name = "Voluntario Demo",
+            email = "matias.contreras@syncpass.cl",
+            name = "Matías Contreras",
             description = "Escáner QR y validación GPS",
         ),
         DemoAccount(
             role = Role.VOLUNTARIO,
-            email = "voluntaria@demo.cl",
-            name = "Voluntaria de Acreditación",
+            email = "fernanda.rios@syncpass.cl",
+            name = "Fernanda Ríos",
             description = "Acreditación de asistentes en terreno",
         ),
         DemoAccount(
             role = Role.VOLUNTARIO,
-            email = "voluntario.huerto@demo.cl",
-            name = "Voluntario de Huerto",
+            email = "javier.pena@syncpass.cl",
+            name = "Javier Peña",
             description = "Apoyo en jornadas comunitarias",
         ),
         DemoAccount(
             role = Role.BENEFICIARIO,
-            email = "je.aquino@duouc.cl",
-            name = "Beneficiario Demo",
+            email = "jorge.aquino@syncpass.cl",
+            name = "Jorge Aquino",
             description = "Inscripciones, pase QR y encuesta",
         ),
         DemoAccount(
             role = Role.BENEFICIARIO,
-            email = "ana.rojas@demo.cl",
+            email = "ana.rojas@syncpass.cl",
             name = "Ana Rojas",
             description = "Participante de talleres de alfabetización",
         ),
         DemoAccount(
             role = Role.BENEFICIARIO,
-            email = "bruno.silva@demo.cl",
+            email = "bruno.silva@syncpass.cl",
             name = "Bruno Silva",
             description = "Participante de talleres de huerto",
         ),
         DemoAccount(
             role = Role.BENEFICIARIO,
-            email = "carla.mendez@demo.cl",
+            email = "carla.mendez@syncpass.cl",
             name = "Carla Méndez",
             description = "Participante de actividades comunitarias",
         ),

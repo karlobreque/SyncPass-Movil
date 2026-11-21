@@ -35,10 +35,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.kcorp.syncpass.data.auth.UserSession
 import cl.kcorp.syncpass.data.model.Rol
 import cl.kcorp.syncpass.data.model.UsuarioItem
-import cl.kcorp.syncpass.data.remote.SupabaseConfig
 import cl.kcorp.syncpass.ui.components.EmptyMessage
 import cl.kcorp.syncpass.ui.components.ErrorBanner
-import cl.kcorp.syncpass.ui.components.InfoBanner
 import cl.kcorp.syncpass.ui.components.LoadingMessage
 import cl.kcorp.syncpass.ui.components.PanelHeader
 import cl.kcorp.syncpass.ui.components.PillTabRow
@@ -69,6 +67,7 @@ fun AdminPanel(session: UserSession) {
             when (state.tab) {
                 0 -> UsuariosTab(
                     state = state,
+                    nombre = session.name,
                     onRefresh = viewModel::refresh,
                     onCreate = viewModel::createUsuario,
                     onUpdate = viewModel::updateUsuario,
@@ -85,6 +84,7 @@ fun AdminPanel(session: UserSession) {
 @Composable
 private fun UsuariosTab(
     state: AdminUiState,
+    nombre: String,
     onRefresh: () -> Unit,
     onCreate: (Int, String, String, String, String) -> Unit,
     onUpdate: (UsuarioItem, Int, String, String, String, String) -> Unit,
@@ -101,17 +101,9 @@ private fun UsuariosTab(
     ) {
         item {
             PanelHeader(
-                title = "Panel Administrador",
-                subtitle = "Gestión de usuarios y acceso a todas las vistas.",
+                title = "Hola, ${nombre.substringBefore(' ')}",
+                subtitle = "Panel Administrador · Gestión de usuarios y acceso a todas las vistas.",
             )
-        }
-
-        if (!SupabaseConfig.isConfigured) {
-            item {
-                InfoBanner(
-                    "Modo local activo: usuarios y roles de demostración guardados en el dispositivo.",
-                )
-            }
         }
 
         if (state.error != null) {

@@ -22,19 +22,19 @@
 
 | Archivo | Contenido | Marca | Cuándo modificarlo |
 | --- | --- | --- | --- |
-| `MainActivity.kt` | Decide login vs. dashboard, restaura sesión, conecta Cognito y `DemoAuth`. | 🟢 | Cambios de navegación, sesión o arranque. |
+| `MainActivity.kt` | Decide login vs. dashboard, restaura sesión, conecta Cognito y `DemoAuth`, y aplica el tema claro/oscuro persistido. | 🟢 | Cambios de navegación, sesión, arranque o tema. |
 | `data/auth/CognitoAuthManager.kt` | Login, logout y restauración con AWS Cognito. | 🟢 | Flujos de autenticación real. |
 | `data/auth/JwtUtils.kt` | Decodifica el JWT, define `Role` y `UserSession`. | 🟡 | Si cambian los grupos de Cognito o los roles. |
-| `data/auth/DemoAuth.kt` | Perfiles ficticios por rol y sesión local elegida. | 🟢 | Alta/baja de perfiles demo o roles. |
+| `data/auth/DemoAuth.kt` | Perfiles ficticios por rol, nombres “Nombre Apellido”, correos `@syncpass.cl` y etiqueta “Rol - Nombre Apellido”. | 🟢 | Alta/baja de perfiles demo o roles. |
 | `data/model/Models.kt` | Modelos de dominio: `Usuario`, `DocenteRef`, `Proyecto`, `Evento`, `Inscripcion`, `Inscrito`, métricas. | 🟢 | Si cambian campos o reglas de negocio. |
 | `data/model/UbicacionesChile.kt` | Catálogo de 16 regiones y sus comunas para el formulario de evento. **Código puro.** | 🟡 | Si cambia el catálogo territorial o los nombres. |
 | `data/model/Responsables.kt` | Tipos, roles, acciones y cálculo de altas/bajas de responsables. **Código puro.** | 🟢 | Cambios en la regla de responsables. Tiene tests. |
 | `data/model/FechaValidator.kt` | Validación pura de fechas: término ≥ inicio, formatos ISO y eventos dentro del período del proyecto. **Código puro.** | 🟢 | Cambios en las reglas de fechas. Tiene tests. |
 | `data/model/UbicacionEvento.kt` | Parseo de coordenadas/enlaces de Google Maps y reglas de precisión/radio del punto GPS. **Código puro.** | 🟢 | Cambios en el flujo de ubicación del evento. Tiene tests. |
 | `data/local/Entities.kt` | Entidades Room: `proyecto_cache`, `responsable_cache`, `responsable_historial`, `evento_cache`, `inscripcion_cache`, `inscrito_cache`, `usuario_cache`, `pending_action`. | 🟡 | Si cambia el modelo de datos. **Implica bump de versión de BD.** |
-| `data/local/SyncPassDatabase.kt` | Base Room versión 5, `fallbackToDestructiveMigration`. | 🟡 | Solo cambios de esquema o versión. |
-| `data/local/SyncPassDao.kt` | Consultas Room: CRUD, métricas, pendientes, `markAsistencia`. | 🟢 | Nuevas consultas locales o filtros. |
-| `data/local/LocalSeed.kt` | Dataset ficticio (usuarios, roles, proyectos, eventos, inscripciones). | 🟢 | Cambiar datos de la demo. |
+| `data/local/SyncPassDatabase.kt` | Base Room versión 8, `fallbackToDestructiveMigration`. | 🟡 | Solo cambios de esquema o versión. |
+| `data/local/SyncPassDao.kt` | Consultas Room: CRUD, métricas, pendientes, `markAsistencia`, proyectos por docente y eventos por voluntario. | 🟢 | Nuevas consultas locales o filtros. |
+| `data/local/LocalSeed.kt` | Dataset ficticio ampliado: 22 usuarios, 4 proyectos (uno compartido por dos docentes), 12 eventos (7 pasados y 5 futuros), 105 inscripciones y correos `@syncpass.cl`. | 🟢 | Cambiar datos de la demo. |
 | `data/local/Mappers.kt` | Conversión modelo ↔ entidad. | 🟢 | Si cambian modelos o entidades. |
 | `data/location/LocationValidator.kt` | Haversine, radio, precisión y estados de validación. **Código puro.** | 🟢 | Cambios en la regla GPS. Tiene tests. |
 | `data/location/LocationProvider.kt` | Lectura GPS con `LocationManager`, precisión y antigüedad. | 🟢 | Ajustes de lectura de ubicación. |
@@ -49,26 +49,29 @@
 
 | Archivo | Contenido | Marca | Cuándo modificarlo |
 | --- | --- | --- | --- |
-| `ui/components/Common.kt` | Componentes compartidos: `PanelHeader`, `MetricBox`, `InfoBanner`, `ErrorBanner`, formateadores. | 🟢 | Cambios visuales transversales. |
+| `ui/components/Common.kt` | Componentes compartidos: `PanelHeader`, `MetricBox`, `InfoBanner`, `ErrorBanner`, `StatusChip`, `SectionTitle` con acento y `AccentCard`; adaptados al modo oscuro. | 🟢 | Cambios visuales transversales. |
 | `ui/components/DateTimeUtils.kt` | Utilidades puras de fecha/hora: formato ISO, reloj, fecha larga. | 🟢 | Cambios de formato o reloj. Tiene tests. |
 | `ui/components/DateTimeFields.kt` | `DateField`, `DateTimeField` (calendario/reloj Material 3) y `LiveClock`. | 🟢 | Cambios en la captura de fechas o el reloj. |
 | `ui/components/UbicacionEventoDialog.kt` | Diálogo para fijar el GPS del evento: ubicación actual, enlace/coordenadas, radio y quitar. | 🟢 | Cambios en la configuración GPS posterior al alta. |
 | `ui/components/Selectors.kt` | `ProyectoDropdown`, `DocentesMultiSelect`, `RegionComunaFields` y `RadioValidacionDropdown`. | 🟢 | Cambios en selectores de proyecto, docentes, región/comuna o radio. |
 | `ui/components/QrCode.kt` | Generación de QR con ZXing. | 🟡 | Cambiar contenido o tamaño del QR. |
-| `ui/dashboard/DashboardScreen.kt` | Contenedor por rol, banner de modo local, botón de sincronización. | 🟢 | Cambios en el shell o en sync manual. |
+| `ui/components/ThemeModeSelector.kt` | Selector compacto Automático/Claro/Oscuro con menú desplegable. | 🟢 | Cambios en el control de tema. |
+| `ui/components/SyncStatusButton.kt` | Icono de sincronización con contador de pendientes y menú de estado/acción. | 🟢 | Cambios en el acceso a la sincronización. |
+| `ui/dashboard/DashboardScreen.kt` | Contenedor por rol, icono de sincronización y selector de tema. | 🟢 | Cambios en el shell, tema o sync manual. |
 | `ui/dashboard/DashboardViewModel.kt` | Estado de sincronización: `pendingSync`, `syncing`, `syncMessage`. | 🟢 | Cambios en sync o contador. |
-| `ui/login/LoginScreen.kt` | Login Cognito + selector de rol y perfiles de acceso demo. | 🟢 | Cambios en autenticación o acceso demo. |
-| `ui/panels/AdminPanel.kt` | Panel admin: usuarios, roles y pestañas embebidas de otros roles. | 🟢 | CRUD de usuarios o banners. |
+| `ui/login/LoginScreen.kt` | Login Cognito, selector de rol/perfiles demo, formato “Rol - Nombre Apellido” y selector de tema. | 🟢 | Cambios en autenticación, acceso demo o tema. |
+| `ui/panels/AdminPanel.kt` | Panel admin: usuarios, roles, pestañas embebidas de otros roles y saludo “Hola, Nombre”. | 🟢 | CRUD de usuarios o encabezado. |
 | `ui/panels/AdminViewModel.kt` | Lógica del panel admin. | 🟢 | CRUD de usuarios/roles. |
-| `ui/panels/DocentePanel.kt` | Proyectos, eventos, responsables docentes/voluntarios, historial, formulario con región/comuna y radio, informes, y configuración GPS del evento. | 🟢 | Cambios en pantallas docentes, formulario de evento o ubicación GPS. |
-| `ui/panels/DocenteViewModel.kt` | Proyectos, eventos, responsables, historial, conteo por proyecto, ubicación GPS, métricas e informes. | 🟢 | Cambios en flujos docentes. |
-| `ui/panels/VoluntarioPanel.kt` | Lista de eventos, inscritos, escáner QR y `GpsStatusCard`. | 🟢 | Cambios en acreditación o GPS UI. |
-| `ui/panels/VoluntarioViewModel.kt` | Validación GPS, escaneo y registro de asistencia. | 🟢 | Cambios en el flujo de asistencia. |
-| `ui/panels/BeneficiarioPanel.kt` | Información, eventos, pase QR y encuesta. | 🟢 | Cambios en inscripción, QR o encuesta. |
+| `ui/panels/DocentePanel.kt` | Proyectos, eventos, responsables docentes/voluntarios, historial, formulario con región/comuna y radio, informes, configuración GPS del evento, saludo “Hola, Nombre” y bloques con acento (próximo evento, proyectos, detalle por evento). | 🟢 | Cambios en pantallas docentes, formulario de evento o ubicación GPS. |
+| `ui/panels/DocenteViewModel.kt` | Proyectos visibles por docente, eventos, responsables, historial, conteo por proyecto, ubicación GPS, métricas e informes. | 🟢 | Cambios en flujos docentes o visibilidad. |
+| `ui/panels/VoluntarioPanel.kt` | Lista de eventos asignados, inscritos, escáner QR, `GpsStatusCard` y saludo “Hola, Nombre”. | 🟢 | Cambios en acreditación o GPS UI. |
+| `ui/panels/VoluntarioViewModel.kt` | Validación GPS, escaneo, registro de asistencia y filtro por eventos asignados. | 🟢 | Cambios en el flujo de asistencia o visibilidad. |
+| `ui/panels/BeneficiarioPanel.kt` | Información, eventos, pase QR, encuesta, estado “Asistió” y saludo “Hola, Nombre”. | 🟢 | Cambios en inscripción, QR o encuesta. |
 | `ui/panels/BeneficiarioViewModel.kt` | Inscripción, cancelación, encuesta y QR. | 🟢 | Cambios en flujos del beneficiario. |
 | `ui/scanner/QrScannerScreen.kt` | Cámara con CameraX y ML Kit. | 🟢 | Cambios en el escáner. |
 | `ui/theme/Color.kt` | Paleta institucional. | 🟡 | Cambios de marca. |
-| `ui/theme/Theme.kt` | Tema Material 3. | 🟡 | Cambios de tema. |
+| `ui/theme/Theme.kt` | Tema Material 3 claro/oscuro y `LocalDarkTheme`. | 🟡 | Cambios de tema. |
+| `ui/theme/ThemeMode.kt` | Enum de tema y persistencia con `SharedPreferences`. | 🟡 | Cambios en las opciones o el almacenamiento del tema. |
 | `ui/theme/Type.kt` | Tipografías. | 🟡 | Cambios tipográficos. |
 
 ---
@@ -85,6 +88,7 @@
 | `app/src/main/AndroidManifest.xml` | Permisos (internet, cámara, GPS), `MainActivity`. | 🟡 | Nuevos permisos o activities. |
 | `app/src/main/res/**` | Strings, íconos, XML de backup. | 🟡 | Cambios de recursos. |
 | `local.properties` | Rutas del SDK y credenciales de Supabase. | 🔴 | **Secreto. No versionar ni compartir.** |
+| `tools/demo_80s.py` | Automatización de la demo por roles y grabación de video vertical por segmentos. | 🟢 | Cambios en el guion o la grabación. |
 
 ---
 

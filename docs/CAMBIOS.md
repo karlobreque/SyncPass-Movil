@@ -1,7 +1,7 @@
 # Registro de cambios
 
 > **Formato:** basado en *Keep a Changelog* y versionado semántico adaptado a un entregable académico.
-> **Versión actual del MVP:** `1.6.0` — 2026-11-17.
+> **Versión actual del MVP:** `1.7.0` — 2026-11-21.
 > **Registro rápido de sesiones:** [`REGISTRO.md`](REGISTRO.md).
 > **Objetivo del registro:** explicar qué cambió, por qué, qué archivos se vieron afectados y cómo impacta la compatibilidad.
 
@@ -11,6 +11,7 @@
 
 | Versión | Fecha | Tipo | Resumen |
 | --- | --- | --- | --- |
+| `1.7.0` | 2026-11-21 | Menor | Modo oscuro persistente, saludos por perfil, aislamiento de proyectos/eventos por rol y seed ampliado con correos corporativos. |
 | `1.6.0` | 2026-11-17 | Menor | Configuración del GPS del evento desde su tarjeta: ubicación actual o enlace, sin exigirlo en el alta. |
 | `1.5.0` | 2026-11-16 | Menor | Perfiles demo por rol, responsables múltiples con voluntarios e historial de asignaciones. |
 | `1.4.0` | 2026-11-16 | Menor | “Ver eventos” abre la pestaña Eventos del proyecto y avisa si aún no tiene eventos. |
@@ -22,7 +23,86 @@
 
 ---
 
-## 2. `1.6.0` — 2026-11-17
+## 2. `1.7.0` — 2026-11-21
+
+### 2.1 Agregado
+
+| Cambio | Archivos | Motivo |
+| --- | --- | --- |
+| Modo oscuro con selector Automático/Claro/Oscuro | `ThemeMode.kt`, `ThemeModeSelector.kt`, `MainActivity.kt`, `Theme.kt` | Permitir que el usuario cambie la apariencia y respetar el tema del sistema. |
+| Persistencia de la preferencia de tema | `ThemeMode.kt` (`ThemePreferences`) | Mantener la elección al cerrar y abrir la app. |
+| Saludo personalizado en los cuatro paneles | `AdminPanel.kt`, `DocentePanel.kt`, `VoluntarioPanel.kt`, `BeneficiarioPanel.kt` | Mostrar “Hola, Nombre” según el perfil autenticado. |
+| Aislamiento de proyectos por docente | `SyncPassDao.kt`, `SyncPassRepository.kt`, `DocenteViewModel.kt` | Cada docente ve solo sus proyectos y eventos; el administrador ve todo. |
+| Filtro de eventos por voluntario | `SyncPassDao.kt`, `SyncPassRepository.kt`, `VoluntarioViewModel.kt` | Cada voluntario ve solo los eventos donde está asignado. |
+| Dataset demo ampliado | `LocalSeed.kt` | 3 docentes/proyectos, 9 eventos (6 pasados y 3 futuros), 14 beneficiarios y 87 inscripciones. |
+| Perfiles “Rol - Nombre Apellido” y correos `@syncpass.cl` | `DemoAuth.kt`, `LocalSeed.kt`, `LoginScreen.kt` | Imagen corporativa y credenciales demo consistentes. |
+| Estado “Asistió” y aviso del pase QR | `BeneficiarioPanel.kt` | Clarificar que el QR se obtiene al inscribirse y el voluntario lo escanea al acreditar. |
+| Desglose por evento en el resumen del docente | `DocentePanel.kt` | Ver inscritos, asistencias y encuestas de cada evento, no solo el total del proyecto. |
+| Métricas contrastantes por evento | `LocalSeed.kt` | 6 eventos pasados con asistencias/encuestas muy buenas y muy malas, y 3 futuros solo programados. |
+| Proyecto compartido por dos docentes | `LocalSeed.kt` | Proyecto `104` con Andrés Morales y Paula Herrera como docentes responsables, para probar asignación múltiple y visibilidad compartida. |
+| Herramienta de grabación automática | `tools/demo_80s.py`, `docs/DEMO_AUTOMATICA.md` | Graba dos segmentos verticales, crea proyecto/evento, inscribe al beneficiario y une el MP4 sin mostrar el login ni el acceso demo. |
+| Bloques diferenciados en el resumen docente | `Common.kt`, `DocentePanel.kt` | Distinguir “Próximo evento”, “Proyectos activos” y “Eventos del proyecto” con color, borde y fondo tenue. |
+| Sincronización compacta | `SyncStatusButton.kt`, `DashboardScreen.kt` | Reemplazar la fila de texto por un icono con contador de pendientes y mensaje al presionar. |
+| Barras del sistema acordes al tema | `MainActivity.kt` | Evitar barras claras en modo oscuro. |
+
+### 2.2 Cambiado
+
+| Cambio | Antes | Ahora | Impacto |
+| --- | --- | --- | --- |
+| Visibilidad de proyectos | Si un docente no tenía proyectos, veía todo el catálogo local. | Ve solo los proyectos donde es coordinador o responsable docente. | Se separan las actividades por docente. |
+| Visibilidad de eventos de voluntarios | Todos los voluntarios veían todos los eventos. | Solo los eventos donde están asignados. | Coincide con la asignación mostrada al docente. |
+| Seed local | 1 docente, 2 proyectos y 3 eventos. | 3 docentes, 3 proyectos, 9 eventos y 87 inscripciones. | Más datos para informes y demostraciones. |
+| Nombres demo | “Docente Demo”, “Voluntario Demo”, etc. | “Andrés Morales”, “Matías Contreras”, etc. | Perfiles realistas y ordenados. |
+| Correos demo | `@demo.cl`, `@duocuc.cl`, Gmail. | `nombre.apellido@syncpass.cl` en todos los perfiles. | Credenciales uniformes y corporativas. |
+| Tema de la app | Solo seguía el tema del sistema. | Automático, Claro u Oscuro, persistido. | El usuario controla la apariencia. |
+| Resumen del docente | Totales agregados y “Actividad reciente” limitada a 4 eventos. | Proyecto actual + tarjeta **Eventos del proyecto** con todos los eventos y su detalle. | Se entiende cuántos inscritos tiene cada evento aunque haya 3, 4 o más. |
+| Estado de sincronización | Fila permanente “SINCRONIZACIÓN / Sin registros pendientes / Sincronizar ahora”. | Icono **⟳** con contador de pendientes; el mensaje y la acción aparecen en un menú. | Se libera espacio vertical sin perder información. |
+| Avisos de modo local | Banner persistente “Modo local/demo activo” en dashboard y paneles. | Se eliminaron; el estado local solo se explica dentro del menú de sincronización. | Pantalla más limpia y enfocada en el contenido. |
+| Coherencia temporal | No había distinción entre eventos pasados y futuros. | Los pasados quedan `FINALIZADO` con asistencias/encuestas; los futuros, `PROGRAMADO` sin registros. No se permite inscribirse a eventos pasados y el pase QR solo muestra eventos próximos. | Los datos sirven para tomar decisiones y las fechas cuadran con los registros. |
+| Acceso rápido al cerrar sesión | Quedaba seleccionado el último rol usado; por defecto, Voluntario. | Siempre inicia en **Administrador**. | Evita confusiones al volver al login y deja el perfil principal a la vista. |
+| Versión | `1.6.0` (`versionCode 2`). | `1.7.0` (`versionCode 3`). | Se alinea con este registro. |
+
+### 2.3 Corregido
+
+- El panel del docente mostraba proyectos de otros docentes cuando no tenía asignaciones.
+- Los voluntarios veían eventos de otros voluntarios.
+- La preferencia de tema se perdía al reiniciar la app.
+- La barra de navegación del sistema quedaba clara en modo oscuro.
+- El botón de QR del beneficiario no explicaba cuándo debía mostrarse.
+
+### 2.4 Compatibilidad
+
+- Room sube a la versión `9`; al ser una demo se aplica migración destructiva y el seed se regenera.
+- Las credenciales demo cambian; si había una sesión demo guardada, hay que volver a entrar con el nuevo correo.
+- El contrato remoto de Supabase no cambia: el filtrado por responsable se resuelve en la capa local.
+- El modo oscuro no agrega dependencias: usa `SharedPreferences`.
+
+### 2.5 Verificación
+
+| Comando / prueba | Resultado |
+| --- | --- |
+| `./gradlew :app:assembleDebug` | ✅ Compila |
+| Emulador Pixel 4 / Android 17 | ✅ Modo oscuro, selector y persistencia |
+| Login demo por rol | ✅ Docente, voluntario, beneficiario y administrador con saludo propio |
+| Aislamiento de datos | ✅ Cada docente ve su proyecto; el administrador ve los 3 |
+| QR del beneficiario | ✅ Se habilita al inscribirse; el voluntario lo escanea para acreditar |
+| Desglose por evento | ✅ El resumen muestra proyecto actual, inscritos/asistencias/encuestas por evento |
+| Métricas contrastantes | ✅ Eventos con 92% y 3.7/4 vs. 20% y 1.5/4 |
+| Coherencia de fechas | ✅ Futuros sin asistencias; pasados con registros completos |
+| Proyecto con dos docentes | ✅ Visible para ambos; la tarjeta muestra “Docentes a cargo: Andrés Morales, Paula Herrera” |
+| Video demo | ✅ MP4 720×1280 H.264, ~90 s, sin acceso demo |
+| Acceso rápido tras logout | ✅ La fila de roles vuelve a Administrador |
+| Bloques distinguibles | ✅ Próximo evento (rojo), proyectos activos (azul) y eventos (verde), en claro y oscuro |
+| Icono de sincronización | ✅ Muestra pendientes y el mensaje al presionar |
+| Avisos locales retirados | ✅ Sin banner persistente en dashboard ni paneles |
+
+### 2.6 Archivos afectados
+
+`DemoAuth.kt`, `LocalSeed.kt`, `SyncPassDao.kt`, `LoginScreen.kt`, `SyncPassDatabase.kt`, `SyncPassRepository.kt`, `DocenteViewModel.kt`, `VoluntarioViewModel.kt`, `VoluntarioPanel.kt`, `BeneficiarioPanel.kt`, `BeneficiarioViewModel.kt`, `AdminPanel.kt`, `DocentePanel.kt`, `VoluntarioPanel.kt`, `LocalSeed.kt`, `SyncPassDatabase.kt`, `Common.kt`, `DashboardScreen.kt`, `SyncStatusButton.kt`, `LoginScreen.kt`, `Theme.kt`, `ThemeMode.kt`, `ThemeModeSelector.kt`, `DashboardScreen.kt`, `MainActivity.kt` y documentación.
+
+---
+
+## 3. `1.6.0` — 2026-11-17
 
 ### 2.1 Agregado
 
@@ -92,7 +172,7 @@ app/build.gradle.kts
 
 ---
 
-## 3. `1.5.0` — 2026-11-16
+## 4. `1.5.0` — 2026-11-16
 
 ### 2.1 Agregado
 
@@ -165,7 +245,7 @@ app/src/test/java/cl/kcorp/syncpass/data/model/ResponsablesTest.kt             (
 
 ---
 
-## 4. `1.4.0` — 2026-11-16
+## 5. `1.4.0` — 2026-11-16
 
 ### 3.1 Agregado
 
@@ -207,7 +287,7 @@ app/src/main/java/cl/kcorp/syncpass/ui/panels/DocenteViewModel.kt
 
 ---
 
-## 5. `1.3.0` — 2026-11-16
+## 6. `1.3.0` — 2026-11-16
 
 ### 4.1 Agregado
 
@@ -262,7 +342,7 @@ app/src/test/java/cl/kcorp/syncpass/data/model/FechaValidatorTest.kt
 
 ---
 
-## 6. `1.2.0` — 2026-11-16
+## 7. `1.2.0` — 2026-11-16
 
 ### 5.1 Agregado
 
@@ -330,7 +410,7 @@ app/src/test/java/cl/kcorp/syncpass/data/location/LocationValidatorTest.kt
 
 ---
 
-## 7. `1.1.0` — 2026-11-16
+## 8. `1.1.0` — 2026-11-16
 
 ### 6.1 Agregado
 
@@ -409,7 +489,7 @@ app/src/test/java/cl/kcorp/syncpass/data/local/MappersTest.kt
 
 ---
 
-## 8. `1.0.0-demo` — 2026-11-15
+## 9. `1.0.0-demo` — 2026-11-15
 
 ### 7.1 Agregado
 
@@ -542,7 +622,7 @@ docs/users.md
 
 ---
 
-## 9. Cambios significativos del MVP
+## 10. Cambios significativos del MVP
 
 Esta tabla resume los cambios que un evaluador debería notar respecto de la versión anterior.
 
@@ -564,7 +644,7 @@ Esta tabla resume los cambios que un evaluador debería notar respecto de la ver
 
 ---
 
-## 10. Deuda técnica y cambios pendientes
+## 11. Deuda técnica y cambios pendientes
 
 | Prioridad | Cambio pendiente | Impacto esperado |
 | --- | --- | --- |
@@ -580,7 +660,7 @@ Esta tabla resume los cambios que un evaluador debería notar respecto de la ver
 
 ---
 
-## 11. Control de cambios
+## 12. Control de cambios
 
 Todo cambio futuro debe:
 

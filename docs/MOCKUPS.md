@@ -145,10 +145,10 @@ Componentes reutilizables principales:
 │ [ Actualizar usuarios ]                  │
 │                                          │
 │ ┌────────────────────────────────────┐   │
-│ │ Administrador Demo       ● ACTIVO  │   │
-│ │ @admin.demo                        │   │
-│ │ pinkyfloresflores@gmail.com        │   │
-│ │ Rol: Administrador                 │   │
+│ │ Vicente Rojas            ● ACTIVO  │   │
+│ │ @vicente.rojas                     │   │
+│ │ vicente.rojas@syncpass.cl          │   │
+│ │ Rol: Administrador de la Aplicación│   │
 │ │ [Editar]  [Eliminar]               │   │
 │ └────────────────────────────────────┘   │
 │ ┌────────────────────────────────────┐   │
@@ -568,8 +568,8 @@ Componentes reutilizables principales:
 │ Tu información y eventos disponibles.    │
 │ ℹ Modo local activo…                     │
 │ ┌────────────────────────────────────┐   │
-│ │ Nombre        Beneficiario Demo    │   │
-│ │ Correo        je.aquino@duouc.cl   │   │
+│ │ Nombre        Jorge Aquino         │   │
+│ │ Correo   jorge.aquino@syncpass.cl  │   │
 │ │ Rol           Beneficiario         │   │
 │ │ Estado        ACTIVO               │   │
 │ └────────────────────────────────────┘   │

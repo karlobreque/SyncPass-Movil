@@ -32,7 +32,6 @@ import cl.kcorp.syncpass.data.auth.UserSession
 import cl.kcorp.syncpass.data.model.Evento
 import cl.kcorp.syncpass.data.model.Inscripcion
 import cl.kcorp.syncpass.data.model.Usuario
-import cl.kcorp.syncpass.data.remote.SupabaseConfig
 import cl.kcorp.syncpass.ui.components.EmptyMessage
 import cl.kcorp.syncpass.ui.components.ErrorBanner
 import cl.kcorp.syncpass.ui.components.InfoBanner
@@ -43,6 +42,7 @@ import cl.kcorp.syncpass.ui.components.PillTabRow
 import cl.kcorp.syncpass.ui.components.QrCodeImage
 import cl.kcorp.syncpass.ui.components.StatusChip
 import cl.kcorp.syncpass.ui.components.formatDateTime
+import cl.kcorp.syncpass.ui.components.todayIsoDate
 
 private val beneficiarioTabs = listOf("Mi información", "Eventos", "Mi pase QR")
 
@@ -67,6 +67,7 @@ fun BeneficiarioPanel(session: UserSession) {
         when (state.tab) {
             0 -> InfoTab(state.usuario, session, state.loading, state.error)
             1 -> EventosTab(
+                name = session.name,
                 eventos = state.eventos,
                 loading = state.loading,
                 error = state.error,
@@ -117,13 +118,11 @@ private fun InfoTab(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { PanelHeader("Panel Beneficiario", "Tu información y eventos disponibles.") }
-        if (!SupabaseConfig.isConfigured) {
-            item {
-                InfoBanner(
-                    "Modo local activo: inscripciones y encuestas de demostración guardadas en el dispositivo.",
-                )
-            }
+        item {
+            PanelHeader(
+                title = "Hola, ${session.name.substringBefore(' ')}",
+                subtitle = "Panel Beneficiario · Tu información y eventos disponibles.",
+            )
         }
         if (error != null) item { ErrorBanner(error) }
         if (loading) {
@@ -152,6 +151,7 @@ private fun InfoTab(
 
 @Composable
 private fun EventosTab(
+    name: String,
     eventos: List<Evento>,
     loading: Boolean,
     error: String?,
@@ -175,7 +175,12 @@ private fun EventosTab(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { PanelHeader("Eventos", "Inscríbete, muestra tu QR y responde la encuesta.") }
+        item {
+            PanelHeader(
+                title = "Hola, ${name.substringBefore(' ')}",
+                subtitle = "Eventos · Inscríbete, muestra tu QR y responde la encuesta.",
+            )
+        }
         if (error != null) item { ErrorBanner(error) }
         if (notice != null) item { InfoBanner(notice) }
         if (loading) item { LoadingMessage() }
@@ -188,6 +193,9 @@ private fun EventosTab(
                 shape = MaterialTheme.shapes.large,
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
+                    val inscrito = estaInscrito(evento.idEvento)
+                    val asistio = tieneAsistencia(evento.idEvento)
+                    val esPasado = evento.fechaInicio.take(10) < todayIsoDate()
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -199,8 +207,14 @@ private fun EventosTab(
                             modifier = Modifier.weight(1f),
                         )
                         StatusChip(
-                            text = if (estaInscrito(evento.idEvento)) "Inscrito" else "No inscrito",
-                            positive = estaInscrito(evento.idEvento),
+                            text = when {
+                                asistio -> "Asistió"
+                                esPasado && inscrito -> "No asistió"
+                                inscrito -> "Inscrito"
+                                esPasado -> "Finalizado"
+                                else -> "No inscrito"
+                            },
+                            positive = asistio || (inscrito && !esPasado),
                         )
                     }
                     Text(
@@ -227,17 +241,48 @@ private fun EventosTab(
                         modifier = Modifier.padding(top = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (!estaInscrito(evento.idEvento)) {
+                        if (!inscrito && !esPasado) {
                             Button(onClick = { onInscribir(evento) }) { Text("Inscribirme") }
-                        } else if (!tieneAsistencia(evento.idEvento)) {
-                            OutlinedButton(onClick = { onVerQr(evento) }) { Text("Mostrar QR") }
+                        } else if (!inscrito) {
+                            Text(
+                                text = "Este evento ya finalizó.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else if (!asistio && !esPasado) {
+                            OutlinedButton(onClick = { onVerQr(evento) }) { Text("Mostrar pase QR") }
                             TextButton(onClick = { onDesinscribir(evento) }) {
                                 Text("Desuscribirme", color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
 
-                    if (estaInscrito(evento.idEvento) && tieneAsistencia(evento.idEvento)) {
+                    if (inscrito && !asistio && !esPasado) {
+                        Text(
+                            text = "Muestra este pase al voluntario el día del evento para registrar tu asistencia.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+
+                    if (inscrito && !asistio && esPasado) {
+                        Text(
+                            text = "El evento finalizó sin asistencia registrada.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+
+                    if (inscrito && asistio) {
+                        Text(
+                            text = "Asistencia registrada ✅",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
                         if (yaRespondioEncuesta(evento.idEvento)) {
                             Text(
                                 text = "Encuesta enviada ⭐",
@@ -323,7 +368,15 @@ private fun QrTab(
     qrEvento: Int?,
     loading: Boolean,
 ) {
-    val activas = inscripciones.filter { it.estado != "CANCELADO" }
+    val hoy = todayIsoDate()
+    val activas = inscripciones.filter { inscripcion ->
+        inscripcion.estado != "CANCELADO" &&
+            (
+                eventos.firstOrNull { it.idEvento == inscripcion.idEvento }
+                    ?.let { it.fechaInicio.take(10) >= hoy }
+                    ?: true
+                )
+    }
     val mostrar = if (qrEvento != null) {
         activas.filter { it.idEvento == qrEvento }.ifEmpty { activas }
     } else {
@@ -341,7 +394,7 @@ private fun QrTab(
             item { LoadingMessage() }
         }
         if (!loading && activas.isEmpty()) {
-            item { EmptyMessage("No tienes inscripciones activas. Inscríbete en un evento.") }
+            item { EmptyMessage("No tienes pases para eventos próximos.") }
         }
 
         items(mostrar, key = { it.idInscripcion }) { inscripcion ->

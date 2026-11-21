@@ -47,10 +47,9 @@ import cl.kcorp.syncpass.data.model.MetricasEvento
 import cl.kcorp.syncpass.data.model.Proyecto
 import cl.kcorp.syncpass.data.model.RolResponsable
 import cl.kcorp.syncpass.data.model.Usuario
-import cl.kcorp.syncpass.data.remote.SupabaseConfig
+import cl.kcorp.syncpass.ui.components.AccentCard
 import cl.kcorp.syncpass.ui.components.EmptyMessage
 import cl.kcorp.syncpass.ui.components.ErrorBanner
-import cl.kcorp.syncpass.ui.components.InfoBanner
 import cl.kcorp.syncpass.ui.components.LoadingMessage
 import cl.kcorp.syncpass.ui.components.MetricBox
 import cl.kcorp.syncpass.ui.components.MetricCard
@@ -70,6 +69,9 @@ import cl.kcorp.syncpass.ui.components.formatDate
 import cl.kcorp.syncpass.ui.components.formatDateTime
 import cl.kcorp.syncpass.ui.components.formatDateTimeInput
 import cl.kcorp.syncpass.ui.components.todayIsoDate
+import cl.kcorp.syncpass.ui.theme.BrandAccent
+import cl.kcorp.syncpass.ui.theme.BrandPrimary
+import cl.kcorp.syncpass.ui.theme.BrandSuccess
 
 private val docenteTabs = listOf("Resumen", "Proyectos", "Eventos", "Informes")
 
@@ -184,7 +186,10 @@ private fun ResumenTab(
     }
     val porcentaje = if (totalInscritos > 0) totalAsistencias * 100 / totalInscritos else 0
     val proyecto = proyectos.firstOrNull { it.idProyecto == selectedProyecto } ?: proyectos.firstOrNull()
-    val proximo = eventos.minByOrNull { it.fechaInicio }
+    val hoy = todayIsoDate()
+    val proximo = eventos
+        .filter { it.fechaInicio.take(10) >= hoy }
+        .minByOrNull { it.fechaInicio }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -192,10 +197,44 @@ private fun ResumenTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            PanelHeader(
-                title = "Hola, ${name.substringBefore(' ')}",
-                subtitle = "Este es el estado de tus proyectos y actividades comunitarias.",
-            )
+            Column {
+                PanelHeader(
+                    title = "Hola, ${name.substringBefore(' ')}",
+                    subtitle = "Este es el estado de tus proyectos y actividades comunitarias.",
+                )
+                if (proyecto != null) {
+                    Text(
+                        text = "Proyecto: ${proyecto.titulo}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Text(
+                        text = "${formatDate(proyecto.fechaInicio)} → ${formatDate(proyecto.fechaTermino)} · ${proyecto.estado}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                if (proyectos.size > 1) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(top = 10.dp),
+                    ) {
+                        items(proyectos, key = { it.idProyecto }) { p ->
+                            if (p.idProyecto == proyecto?.idProyecto) {
+                                Button(onClick = { onSelectProyecto(p.idProyecto) }) {
+                                    Text(p.titulo, maxLines = 1)
+                                }
+                            } else {
+                                OutlinedButton(onClick = { onSelectProyecto(p.idProyecto) }) {
+                                    Text(p.titulo, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
         if (loading) {
             item { LoadingMessage("Cargando tu resumen...") }
@@ -211,7 +250,7 @@ private fun ResumenTab(
                 MetricCard(
                     label = "Inscritos",
                     value = totalInscritos.toString(),
-                    foot = "Participantes",
+                    foot = "En este proyecto",
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -221,7 +260,7 @@ private fun ResumenTab(
                 MetricCard(
                     label = "Asistencia",
                     value = "$porcentaje%",
-                    foot = "$totalAsistencias registros",
+                    foot = "$totalAsistencias de $totalInscritos",
                     modifier = Modifier.weight(1f),
                 )
                 MetricCard(
@@ -233,110 +272,117 @@ private fun ResumenTab(
             }
         }
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = MaterialTheme.shapes.large,
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    SectionTitle(
-                        title = "Próximo evento",
-                        action = {
-                            TextButton(onClick = onOpenEventos) { Text("Gestionar") }
-                        },
+            AccentCard(accent = BrandPrimary) {
+                SectionTitle(
+                    title = "Próximo evento",
+                    accent = BrandPrimary,
+                    action = {
+                        TextButton(onClick = onOpenEventos) { Text("Gestionar") }
+                    },
+                )
+                if (proximo == null) {
+                    EmptyMessage("No hay eventos programados en este proyecto.")
+                } else {
+                    Text(
+                        text = proximo.nombre,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 10.dp),
                     )
-                    if (proximo == null) {
-                        EmptyMessage("No hay eventos programados en este proyecto.")
-                    } else {
-                        Text(
-                            text = proximo.nombre,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = 10.dp),
-                        )
-                        Text(
-                            text = "${formatDateTime(proximo.fechaInicio)} · ${proximo.recinto ?: "Sin sala"}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 3.dp),
-                        )
+                    Text(
+                        text = "${formatDateTime(proximo.fechaInicio)} · ${proximo.recinto ?: "Sin sala"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 3.dp),
+                    )
+                    Row(
+                        modifier = Modifier.padding(top = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        StatusChip(proximo.estado, proximo.estado != "CANCELADO")
+                        StatusChip("${proximo.cuposMaximos} cupos", positive = true)
+                    }
+                    val metricasProximo = metricas[proximo.idEvento]
+                    Text(
+                        text = "Inscritos: ${metricasProximo?.totalInscritos ?: 0} de ${proximo.cuposMaximos} cupos",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        }
+        item {
+            AccentCard(accent = BrandAccent) {
+                SectionTitle(
+                    title = "Proyectos activos",
+                    accent = BrandAccent,
+                    action = { TextButton(onClick = onOpenProyectos) { Text("Ver todos") } },
+                )
+                if (proyectos.isEmpty()) {
+                    EmptyMessage("Aún no tienes proyectos. Crea el primero para comenzar.")
+                } else {
+                    proyectos.take(4).forEach { p ->
                         Row(
-                            modifier = Modifier.padding(top = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         ) {
-                            StatusChip(proximo.estado, proximo.estado != "CANCELADO")
-                            StatusChip("${proximo.cuposMaximos} cupos", positive = true)
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = MaterialTheme.shapes.large,
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    SectionTitle(
-                        title = "Proyectos activos",
-                        action = { TextButton(onClick = onOpenProyectos) { Text("Ver todos") } },
-                    )
-                    if (proyectos.isEmpty()) {
-                        EmptyMessage("Aún no tienes proyectos. Crea el primero para comenzar.")
-                    } else {
-                        proyectos.take(4).forEach { p ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = p.titulo,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    Text(
-                                        text = "${formatDate(p.fechaInicio)} → ${formatDate(p.fechaTermino)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                TextButton(
-                                    onClick = {
-                                        onSelectProyecto(p.idProyecto)
-                                        onOpenEventos()
-                                    },
-                                ) { Text("Ver") }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = p.titulo,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = "${formatDate(p.fechaInicio)} → ${formatDate(p.fechaTermino)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
+                            TextButton(
+                                onClick = {
+                                    onSelectProyecto(p.idProyecto)
+                                    onOpenEventos()
+                                },
+                            ) { Text("Ver") }
                         }
                     }
                 }
             }
         }
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = MaterialTheme.shapes.large,
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    SectionTitle(
-                        title = "Actividad reciente",
-                        action = { TextButton(onClick = onOpenInformes) { Text("Informes") } },
-                    )
-                    if (eventos.isEmpty()) {
-                        EmptyMessage("Sin eventos registrados.")
-                    } else {
-                        eventos.take(4).forEach { e ->
-                            val m = metricas[e.idEvento]
+            AccentCard(accent = BrandSuccess) {
+                SectionTitle(
+                    title = "Eventos del proyecto",
+                    accent = BrandSuccess,
+                    action = {
+                        Row {
+                            TextButton(onClick = onOpenEventos) { Text("Gestionar") }
+                            TextButton(onClick = onOpenInformes) { Text("Informes") }
+                        }
+                    },
+                )
+                Text(
+                    text = proyecto?.titulo ?: "Selecciona un proyecto",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                if (eventos.isEmpty()) {
+                    EmptyMessage("Este proyecto aún no tiene eventos.")
+                } else {
+                    eventos.forEachIndexed { index, e ->
+                        val m = metricas[e.idEvento]
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                        ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                             ) {
@@ -347,22 +393,59 @@ private fun ResumenTab(
                                         fontWeight = FontWeight.SemiBold,
                                     )
                                     Text(
-                                        text = formatDateTime(e.fechaInicio),
+                                        text = "${formatDateTime(e.fechaInicio)} · ${e.recinto ?: "Sin sala"}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                Text(
-                                    text = m?.let { "${it.porcentajeAsistencia}%" } ?: "—",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
+                                StatusChip(e.estado, e.estado != "CANCELADO")
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                EventStat(
+                                    label = "Inscritos",
+                                    value = (m?.totalInscritos ?: 0).toString(),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                EventStat(
+                                    label = "Asistencias",
+                                    value = "${m?.totalAsistencias ?: 0}/${m?.totalInscritos ?: 0}",
+                                    modifier = Modifier.weight(1f),
+                                )
+                                EventStat(
+                                    label = "Encuestas",
+                                    value = (m?.encuestasRespondidas ?: 0).toString(),
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
+                        }
+                        if (index < eventos.lastIndex) {
+                            HorizontalDivider(modifier = Modifier.padding(top = 12.dp))
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EventStat(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
@@ -395,13 +478,6 @@ private fun ProyectosTab(
             PanelHeader("Panel Docente", "Proyectos, eventos, métricas e informes.")
         }
 
-        if (!SupabaseConfig.isConfigured) {
-            item {
-                InfoBanner(
-                    "Modo local activo: proyectos, eventos e informes de demostración guardados en el dispositivo.",
-                )
-            }
-        }
         if (error != null) {
             item { ErrorBanner(error) }
         }

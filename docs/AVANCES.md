@@ -1,6 +1,6 @@
 # Avances del proyecto
 
-> **Última actualización:** 2026-11-17
+> **Última actualización:** 2026-11-21
 > **Registro rápido de sesiones:** [`REGISTRO.md`](REGISTRO.md).
 > **Estado:** MVP funcional en modo local/demo, compilado y con pruebas unitarias en verde.
 > **Alcance de este informe:** qué se encontró, qué se implementó, cómo se verificó y qué queda pendiente para la entrega y la defensa.
@@ -27,6 +27,10 @@ El proyecto pasó de un cliente Android que dependía por completo de Supabase a
 | Responsables | Docentes y voluntarios por proyecto/evento (`responsable_cache`) + historial |
 | Ubicación GPS del evento | Configurable desde la tarjeta: ubicación actual o enlace de Google Maps |
 | Auditoría | Creador y fecha/hora en proyectos, eventos y asistencias |
+| Visibilidad por rol | Docente solo sus proyectos/eventos; voluntario solo sus eventos; administrador todo |
+| Perfiles demo | 22 usuarios, formato “Rol - Nombre Apellido” y correos `@syncpass.cl` |
+| Saludo personalizado | “Hola, Nombre” en los cuatro paneles |
+| Modo oscuro | Selector Automático/Claro/Oscuro persistente |
 
 ---
 
@@ -208,11 +212,14 @@ Antes de intervenir se revisaron el código, el caso y la rúbrica `EVA3/prueba3
 
 Dataset de demostración:
 
-- Proyecto `101` — “Alfabetización Digital para Vecinos”.
-- Eventos `201` (sin coordenadas), `202` (con coordenadas y radio 100 m) y `203`.
-- Los tres eventos usan región Metropolitana de Santiago y comuna Maipú.
-- Beneficiario `4` — `je.aquino@duouc.cl`.
-- Inscripciones `301`–`305` con asistencias y encuestas de ejemplo.
+- Proyecto `101` — “Alfabetización Digital para Vecinos” (docente Andrés Morales).
+- Proyecto `102` — “Taller de Huerto Comunitario” (docente Paula Herrera).
+- Proyecto `103` — “Talleres Digitales Nocturnos” (docente Rodrigo Salinas).
+- Proyecto `104` — “Ciudadanía Digital para Adultos Mayores”, compartido por Andrés Morales y Paula Herrera.
+- Eventos `201`–`212`: 7 pasados con asistencias/encuestas contrastantes y 5 futuros solo programados.
+- Región Metropolitana de Santiago, con comunas Maipú, Ñuñoa, La Florida y La Pintana.
+- Beneficiario base `4` — `jorge.aquino@syncpass.cl`.
+- Inscripciones `301`–`405` con asistencias y encuestas de ejemplo.
 
 ### 4.2 Validación GPS
 

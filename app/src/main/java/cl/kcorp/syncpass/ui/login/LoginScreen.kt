@@ -60,15 +60,20 @@ import cl.kcorp.syncpass.data.auth.DemoAuth
 import cl.kcorp.syncpass.data.auth.NewPasswordRequiredException
 import cl.kcorp.syncpass.data.auth.Role
 import cl.kcorp.syncpass.data.remote.SupabaseConfig
+import cl.kcorp.syncpass.ui.components.ThemeModeSelector
 import cl.kcorp.syncpass.ui.theme.BrandPrimary
 import cl.kcorp.syncpass.ui.theme.BrandPrimaryDark
+import cl.kcorp.syncpass.ui.theme.LocalDarkTheme
 import cl.kcorp.syncpass.ui.theme.SuccessSoftLight
+import cl.kcorp.syncpass.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
     onLoginSuccess: (AuthTokens) -> Unit = {},
     onDemoAccess: (DemoAuth.DemoAccount) -> Unit = {},
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeModeChange: (ThemeMode) -> Unit = {},
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -103,6 +108,16 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                ThemeModeSelector(
+                    mode = themeMode,
+                    onModeChange = onThemeModeChange,
+                    showLabel = true,
+                )
+            }
             Box(
                 modifier = Modifier
                     .size(64.dp)
@@ -419,15 +434,21 @@ private fun AuthSuccessContent(
     onContinue: () -> Unit,
     onLogout: () -> Unit,
 ) {
+    val dark = LocalDarkTheme.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .size(52.dp)
                 .clip(CircleShape)
-                .background(SuccessSoftLight),
+                .background(if (dark) Color(0xFF123B2A) else SuccessSoftLight),
             contentAlignment = Alignment.Center,
         ) {
-            Text("✓", color = Color(0xFF159A63), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "✓",
+                color = if (dark) Color(0xFF6EE7B7) else Color(0xFF159A63),
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold,
+            )
         }
         Text(
             text = if (wasPasswordChangedSuccessfully) {
@@ -483,7 +504,7 @@ private fun AuthSuccessContent(
 
 @Composable
 private fun DemoAccessCard(onDemoAccess: (DemoAuth.DemoAccount) -> Unit) {
-    var selectedRole by remember { mutableStateOf(Role.VOLUNTARIO) }
+    var selectedRole by remember { mutableStateOf(Role.ADMINISTRADOR) }
     val roles = Role.entries.filter { it != Role.DESCONOCIDO }
     val cuentas = DemoAuth.accountsFor(selectedRole)
 
@@ -550,7 +571,7 @@ private fun DemoAccessCard(onDemoAccess: (DemoAuth.DemoAccount) -> Unit) {
                         horizontalAlignment = Alignment.Start,
                     ) {
                         Text(
-                            text = account.name,
+                            text = account.displayName,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                         )

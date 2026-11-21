@@ -59,6 +59,9 @@ Prioridad: **M** = Must, **S** = Should, **C** = Could.
 | RF-41 | Asignar docentes y voluntarios como responsables de proyectos y eventos, permitiendo agregarlos o quitarlos y consultar el historial. | M | Implementado |
 | RF-42 | Elegir el rol y el perfil ficticio en el acceso rápido de demostración. | S | Implementado |
 | RF-43 | Configurar, cambiar o quitar las coordenadas GPS de un evento desde su tarjeta, con la ubicación actual o un enlace de Google Maps, sin exigirlas al crear el evento. | S | Implementado |
+| RF-44 | Cambiar el tema entre Automático, Claro y Oscuro, y conservar la preferencia al reiniciar. | S | Implementado |
+| RF-45 | Mostrar un saludo con el nombre del perfil en los paneles de Administrador, Docente, Voluntario y Beneficiario. | C | Implementado |
+| RF-46 | Aislar la información por rol: cada docente ve solo sus proyectos/eventos, cada voluntario solo sus eventos asignados y el administrador ve todo. | M | Implementado |
 
 ## 3. Requerimientos no funcionales
 
@@ -77,6 +80,7 @@ Prioridad: **M** = Must, **S** = Should, **C** = Could.
 | RNF-11 | Privacidad | Minimizar datos personales y usar datos ficticios en demo. | Seed sin PII real; solo correo/nombre para operar. |
 | RNF-12 | Observabilidad | Estado de sincronización visible. | Contador de pendientes y mensaje de resultado. |
 | RNF-13 | Cobertura | Cobertura de pruebas ≥ 30%. | JaCoCo: 82,7% instrucciones / 94,1% líneas en lógica de dominio. |
+| RNF-14 | Apariencia | Respetar el tema del sistema y permitir forzar claro u oscuro. | Preferencia persistida; barras del sistema acordes al tema. |
 
 ## 4. Reglas de negocio
 
@@ -98,6 +102,8 @@ Prioridad: **M** = Must, **S** = Should, **C** = Could.
 | RN-14 | Todo proyecto y evento registra su creador y su fecha/hora de creación. |
 | RN-15 | Toda asistencia registra al usuario que la acreditó y la fecha/hora de marcación. |
 | RN-16 | Un evento debe comenzar en la fecha de inicio del proyecto o después, y terminar en la fecha de término del proyecto o antes. El último día del proyecto se considera completo. |
+| RN-17 | Un docente solo ve los proyectos donde es coordinador o responsable docente; un voluntario solo ve los eventos donde está asignado; el administrador ve todos. |
+| RN-18 | El pase QR se genera por inscripción y se muestra al beneficiario; el voluntario lo escanea para acreditar la asistencia. |
 | RN-17 | Todo proyecto y evento debe tener al menos un responsable docente o voluntario. |
 | RN-18 | Cada alta o baja de responsable se registra en el historial con persona, rol, fecha y actor. |
 | RN-19 | Las coordenadas del evento se configuran después del alta y nunca son obligatorias. Se aceptan desde la ubicación actual o desde un enlace/par de coordenadas; una precisión mayor a 250 m se rechaza como referencia y una precisión mayor a la mitad del radio genera advertencia. |

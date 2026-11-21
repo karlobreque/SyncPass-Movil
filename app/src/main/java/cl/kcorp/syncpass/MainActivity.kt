@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
 import cl.kcorp.syncpass.data.auth.CognitoAuthManager
 import cl.kcorp.syncpass.data.auth.DemoAuth
 import cl.kcorp.syncpass.data.auth.JwtUtils
@@ -23,6 +25,8 @@ import cl.kcorp.syncpass.data.sync.SyncScheduler
 import cl.kcorp.syncpass.ui.dashboard.DashboardScreen
 import cl.kcorp.syncpass.ui.login.LoginScreen
 import cl.kcorp.syncpass.ui.theme.SyncPassTheme
+import cl.kcorp.syncpass.ui.theme.ThemeMode
+import cl.kcorp.syncpass.ui.theme.ThemePreferences
 import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
@@ -32,7 +36,28 @@ class MainActivity : ComponentActivity() {
         SyncScheduler.schedule(applicationContext)
         enableEdgeToEdge()
         setContent {
-            SyncPassTheme {
+            var themeMode by remember { mutableStateOf(ThemePreferences.read(this@MainActivity)) }
+            val darkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            val updateTheme: (ThemeMode) -> Unit = { mode ->
+                themeMode = mode
+                ThemePreferences.write(this@MainActivity, mode)
+            }
+
+            LaunchedEffect(darkTheme) {
+                WindowCompat.getInsetsController(
+                    this@MainActivity.window,
+                    this@MainActivity.window.decorView,
+                ).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
+            }
+
+            SyncPassTheme(darkTheme = darkTheme) {
                 val authManager = remember { CognitoAuthManager(this@MainActivity) }
                 var session by remember { mutableStateOf<UserSession?>(null) }
                 var restoringSession by remember { mutableStateOf(true) }
@@ -61,6 +86,8 @@ class MainActivity : ComponentActivity() {
                         onDemoAccess = { account ->
                             session = DemoAuth.session(account)
                         },
+                        themeMode = themeMode,
+                        onThemeModeChange = updateTheme,
                     )
 
                     else -> DashboardScreen(
@@ -70,6 +97,8 @@ class MainActivity : ComponentActivity() {
                             session = null
                             viewModelStore.clear()
                         },
+                        themeMode = themeMode,
+                        onThemeModeChange = updateTheme,
                     )
                 }
             }

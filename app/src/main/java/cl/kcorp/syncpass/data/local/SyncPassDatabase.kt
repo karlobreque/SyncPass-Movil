@@ -16,7 +16,7 @@ import androidx.room.RoomDatabase
         UsuarioEntity::class,
         PendingActionEntity::class,
     ],
-    version = 5,
+    version = 10,
     exportSchema = false,
 )
 abstract class SyncPassDatabase : RoomDatabase() {

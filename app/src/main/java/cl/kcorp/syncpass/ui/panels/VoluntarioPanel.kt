@@ -41,9 +41,7 @@ import cl.kcorp.syncpass.data.location.ValidacionUbicacion
 import cl.kcorp.syncpass.data.model.Evento
 import cl.kcorp.syncpass.data.model.Inscrito
 import cl.kcorp.syncpass.data.model.MetricasEvento
-import cl.kcorp.syncpass.data.remote.SupabaseConfig
 import cl.kcorp.syncpass.ui.components.EmptyMessage
-import cl.kcorp.syncpass.ui.components.InfoBanner
 import cl.kcorp.syncpass.ui.components.LoadingMessage
 import cl.kcorp.syncpass.ui.components.MetricBox
 import cl.kcorp.syncpass.ui.components.PanelHeader
@@ -71,8 +69,8 @@ fun VoluntarioPanel(session: UserSession) {
         }
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.loadEventos()
+    LaunchedEffect(session.email) {
+        viewModel.loadEventos(session)
     }
 
     LaunchedEffect(state.view, state.selectedEvento?.idEvento) {
@@ -94,6 +92,7 @@ fun VoluntarioPanel(session: UserSession) {
 
     when (state.view) {
         VoluntarioView.EVENTOS -> EventosVoluntario(
+            name = session.name,
             eventos = state.eventos,
             metricas = state.metricas,
             loading = state.loading,
@@ -201,6 +200,7 @@ fun VoluntarioPanel(session: UserSession) {
 
 @Composable
 private fun EventosVoluntario(
+    name: String,
     eventos: List<Evento>,
     metricas: Map<Int, MetricasEvento>,
     loading: Boolean,
@@ -212,14 +212,11 @@ private fun EventosVoluntario(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { PanelHeader("Panel Voluntario", "Eventos, scanner de asistencia y lista de inscritos.") }
-        if (!SupabaseConfig.isConfigured) {
-            item {
-                InfoBanner(
-                    "Modo local activo: se usan datos de demostración guardados en el dispositivo. " +
-                        "La sincronización remota se habilitará al configurar Supabase.",
-                )
-            }
+        item {
+            PanelHeader(
+                title = "Hola, ${name.substringBefore(' ')}",
+                subtitle = "Panel Voluntario · Eventos, scanner de asistencia y lista de inscritos.",
+            )
         }
         if (loading) item { LoadingMessage() }
         if (!loading && eventos.isEmpty()) item { EmptyMessage("No hay eventos.") }
