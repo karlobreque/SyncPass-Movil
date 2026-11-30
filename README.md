@@ -3,6 +3,8 @@
 Cliente Android en Kotlin + Jetpack Compose conectado a AWS Cognito (login) y Supabase
 (mismos datos que usa SyncPass-Web).
 
+> **Versión actual:** `1.8.1` · rama `v3.1` · tag `v3.1`.
+
 ## Requisitos
 
 - JDK 11 o superior (probado con JDK 25).

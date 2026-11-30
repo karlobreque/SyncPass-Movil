@@ -3,6 +3,7 @@
 Aplicación Android nativa en Kotlin para la gestión de proyectos de vinculación con el medio, inscripción de beneficiarios, acreditación de asistencia mediante QR y validación de presencia por GPS.
 
 > **Estado del entregable:** MVP funcional en modo local/demo. Todos los paneles operan con datos ficticios almacenados en Room. La integración remota con Supabase se activa automáticamente al configurar credenciales; la capa Spring Boot/EC2 está planificada y documentada, pero no forma parte del código de este repositorio.
+> **Versión actual:** `1.8.1` · rama `v3.1` · tag `v3.1`.
 
 ---
 

@@ -166,10 +166,10 @@ Comandos:
 Flujo de datos:
 
 ```text
-Compose → ViewModel → SyncPassRepository ─┬→ Room (local)
-                                          └→ SupabaseClient (remoto)
+Compose → ViewModel → SyncPassRepository ─┬→ Room (local, Flow)
+                                          └→ SupabaseDataSource → SupabaseClient → SupabaseApi (Retrofit)
                                                ↓
-                                          StateFlow → Compose
+                                     StateFlow / Flow → Compose
 ```
 
 ---

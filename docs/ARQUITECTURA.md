@@ -145,7 +145,9 @@ flowchart LR
         dao["SyncPassDao"]
         db[("SyncPassDatabase")]
         seed["LocalSeed"]
-        remote["SupabaseClient"]
+        remote["SupabaseDataSource"]
+        client["SupabaseClient"]
+        api["SupabaseApi (Retrofit)"]
         config["SupabaseConfig"]
         location["LocationProvider"]
         cognito["CognitoAuthManager"]
@@ -176,7 +178,9 @@ flowchart LR
     repo --> seed
     repo --> mappers
     repo --> models
-    remote --> config
+    remote --> client
+    client --> api
+    api --> config
     dao --> db
 ```
 
@@ -190,7 +194,9 @@ flowchart LR
 | `DocenteViewModel` | Proyectos, eventos, QR e informes. | SyncPassRepository. |
 | `VoluntarioViewModel` | Escaneo, validación GPS y acreditación. | Repository, LocationValidator. |
 | `BeneficiarioViewModel` | Inscripciones, QR y encuestas. | SyncPassRepository. |
-| `SyncPassRepository` | Orquesta remoto/local, caché y cola. | Room, SupabaseClient, Gson. |
+| `SyncPassRepository` | Orquesta remoto/local, caché, flujos y cola. | Room, SupabaseDataSource, Gson. |
+| `SupabaseDataSource` | Frontera de red del repositorio. | SupabaseClient. |
+| `SupabaseApi` | Contrato Retrofit de PostgREST. | OkHttp, Gson. |
 | `LocationValidator` | Calcula Haversine y decide el estado. | Kotlin stdlib. |
 | `LocalSeed` | Datos ficticios iniciales. | SyncPassDao. |
 | `SyncWorker` | Reintenta pendientes. | Repository, WorkManager. |

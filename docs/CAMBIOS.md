@@ -24,6 +24,17 @@
 | `1.0.0-demo` | 2026-11-15 | Mayor | Modo local completo, validación GPS, sincronización explícita, login demo, pruebas y documentación. |
 | `0.9.0` | 2026-11-14 | Base | Estado auditado: cliente Android con Supabase/Cognito, sin GPS, sin tests ni docs. |
 
+### 1.1 Hitos de versiones del repositorio
+
+| Tag | Rama | App | Contenido |
+| --- | --- | --- | --- |
+| `v1.0` | `master` | `1.6.0` | Estado inicial etiquetado del cliente Android. |
+| `v2.0` | `master` | `1.7.0` | MVP demo, roles, modo oscuro, documentación y web hermano. |
+| `v3.0` | `v3` | `1.8.0` | Hilt, repositorio como interfaz y red inyectable. |
+| `v3.1` | `v3.1` | `1.8.1` | Flow en Room, Retrofit, capa remota separada y tests de ViewModel. |
+
+> `master` se mantiene en `v2.0`; las versiones 3.x viven en ramas separadas para no alterar la entrega anterior.
+
 ---
 
 ## 2. `1.8.1` — 2026-11-30
