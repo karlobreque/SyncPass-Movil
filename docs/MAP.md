@@ -2,7 +2,7 @@
 
 > **Objetivo:** saber qué contiene cada archivo y si hay que modificarlo, sin releer todo el proyecto.
 > **Uso:** busca el archivo o la responsabilidad en las tablas y ve directo a la sección indicada.
-> **Última actualización:** 2026-11-17.
+> **Última actualización:** 2026-11-30.
 
 ---
 
@@ -32,7 +32,7 @@
 | `data/model/FechaValidator.kt` | Validación pura de fechas: término ≥ inicio, formatos ISO y eventos dentro del período del proyecto. **Código puro.** | 🟢 | Cambios en las reglas de fechas. Tiene tests. |
 | `data/model/UbicacionEvento.kt` | Parseo de coordenadas/enlaces de Google Maps y reglas de precisión/radio del punto GPS. **Código puro.** | 🟢 | Cambios en el flujo de ubicación del evento. Tiene tests. |
 | `data/local/Entities.kt` | Entidades Room: `proyecto_cache`, `responsable_cache`, `responsable_historial`, `evento_cache`, `inscripcion_cache`, `inscrito_cache`, `usuario_cache`, `pending_action`. | 🟡 | Si cambia el modelo de datos. **Implica bump de versión de BD.** |
-| `data/local/SyncPassDatabase.kt` | Base Room versión 8, `fallbackToDestructiveMigration`. | 🟡 | Solo cambios de esquema o versión. |
+| `data/local/SyncPassDatabase.kt` | Base Room versión 10, `fallbackToDestructiveMigration`. | 🟡 | Solo cambios de esquema o versión. |
 | `data/local/SyncPassDao.kt` | Consultas Room: CRUD, métricas, pendientes, `markAsistencia`, proyectos por docente y eventos por voluntario. | 🟢 | Nuevas consultas locales o filtros. |
 | `data/local/LocalSeed.kt` | Dataset ficticio ampliado: 22 usuarios, 4 proyectos (uno compartido por dos docentes), 12 eventos (7 pasados y 5 futuros), 105 inscripciones y correos `@syncpass.cl`. | 🟢 | Cambiar datos de la demo. |
 | `data/local/Mappers.kt` | Conversión modelo ↔ entidad. | 🟢 | Si cambian modelos o entidades. |
@@ -83,12 +83,13 @@
 | `app/build.gradle.kts` | Dependencias, `BuildConfig` de Supabase, JaCoCo, tarea de reporte. | 🟡 | Agregar dependencias, tareas o coverage. |
 | `gradle/libs.versions.toml` | Versiones y aliases de dependencias. | 🟡 | Subir versiones. |
 | `build.gradle.kts` | Plugins raíz. | 🟡 | Cambios de plugin a nivel proyecto. |
-| `settings.gradle.kts` | Repositorios e inclusión de módulos. | 🔴 | **No agregar SyncPass-Web aquí.** El prototipo web es otro proyecto. |
+| `settings.gradle.kts` | Repositorios e inclusión de módulos. | 🔴 | **No agregar SyncPass-Web aquí.** La web (prototipo y app Django) es otro proyecto. |
 | `gradle.properties` | JVM args y configuration cache. | 🔴 | Solo si hay problema de build. |
 | `app/src/main/AndroidManifest.xml` | Permisos (internet, cámara, GPS), `MainActivity`. | 🟡 | Nuevos permisos o activities. |
 | `app/src/main/res/**` | Strings, íconos, XML de backup. | 🟡 | Cambios de recursos. |
 | `local.properties` | Rutas del SDK y credenciales de Supabase. | 🔴 | **Secreto. No versionar ni compartir.** |
 | `tools/demo_80s.py` | Automatización de la demo por roles y grabación de video vertical por segmentos. | 🟢 | Cambios en el guion o la grabación. |
+| `syncpass_demo.mp4` | Evidencia de la grabación automática (~90 s, 720×1280, sin audio). | 🔴 | Solo si se regenera la demo. |
 
 ---
 
@@ -132,6 +133,7 @@ Comandos:
 | `docs/AVANCES.md` | Bitácora y métricas. | 🟢 | **Siempre al cerrar un avance.** |
 | `docs/CAMBIOS.md` | Changelog y compatibilidad. | 🟢 | **Siempre que se modifique comportamiento.** |
 | `docs/MOCKUPS.md` | Wireframes en texto y trazabilidad. | 🟡 | Si cambian las vistas. |
+| `docs/DEMO_AUTOMATICA.md` | Guion y comandos para regenerar el video demo. | 🟡 | Si cambia la grabación o el flujo automatizado. |
 | `docs/users.md` | Cuentas demo y avisos de seguridad. | 🟡 | Si cambian cuentas o credenciales. |
 | `docs/mockups/index.html` | **Presentación visual interactiva** (15 Android + 5 Web). | 🟡 | Si cambian las pantallas o la propuesta web. |
 
@@ -202,14 +204,16 @@ Compose → ViewModel → SyncPassRepository ─┬→ Room (local)
 
 ---
 
-## 9. Prototipo web: SyncPass-Web
+## 9. Web: SyncPass-Web
 
-El prototipo web **ya existe** y está fuera del proyecto Android:
+La versión web vive fuera del proyecto Android:
 
 ```text
 /home/vowik/StudioProjects/
-├── SyncPass-Movil/     ← app Android (este repositorio)
-└── SyncPass-Web/       ← prototipo web estático
+├── SyncPass-Movil/           ← app Android (este repositorio)
+└── SyncPass-Web/
+    ├── *.html, assets/       ← prototipo estático de referencia visual
+    └── syncpass_web/         ← aplicación local Django + Tailwind
 ```
 
 Reglas:
@@ -218,8 +222,8 @@ Reglas:
 2. **No** agregarlo en `settings.gradle.kts`.
 3. Reutilizar la estética de la sección **Web** de `docs/mockups/index.html`.
 4. Mantener Supabase/Cognito como backend compartido cuando estén disponibles.
-5. El prototipo tiene su propio mapa: `../../SyncPass-Web/docs/MAP.md`.
-6. El HTML de mockups web y el prototipo son **propuestas visuales**, no código implementado con backend.
+5. La web tiene su propio mapa: `../../SyncPass-Web/docs/MAP.md`.
+6. El prototipo HTML sigue siendo una **propuesta visual**. La app Django local usa el mismo dataset de `LocalSeed.kt` y una base SQLite con tablas equivalentes; su ruta a PostgreSQL/Supabase está en `../../SyncPass-Web/docs/ARQUITECTURA_WEB.md`.
 
 ---
 

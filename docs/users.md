@@ -3,7 +3,7 @@
 > **Documento interno de evaluación.**
 > Todas las cuentas, nombres, correos y datos asociados son **ficticios**. No corresponden a personas reales ni deben usarse fuera del contexto académico.
 >
-> **Última actualización:** 2026-11-16
+> **Última actualización:** 2026-11-30
 
 ---
 

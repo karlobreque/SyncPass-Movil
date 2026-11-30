@@ -137,7 +137,7 @@ Las cuentas institucionales de Cognito siguen disponibles desde el formulario no
 - La cobertura JaCoCo se enfoca en lógica de dominio testeable en JVM; las pantallas Compose y `LocationProvider` requieren pruebas instrumentadas/manuales.
 - **Fase actual de pruebas locales:** Supabase está offline. Las validaciones, el CRUD, los responsables y el historial se prueban en Room. La sincronización con el modelo de Supabase se implementará en una fase posterior.
 
-**Proyecto hermano:** el prototipo web vive fuera de este repositorio en [`../../SyncPass-Web`](../../SyncPass-Web) (HTML/CSS/JS estático, sin backend). No forma parte del MVP Android.
+**Proyecto hermano:** el prototipo web estático vive fuera de este repositorio en [`../../SyncPass-Web`](../../SyncPass-Web). Además, la versión web local funcional (Django + Tailwind, mismos usuarios y dataset) está en `../../SyncPass-Web/syncpass_web` y se documenta en su `README.md` y `docs/ARQUITECTURA_WEB.md`. Ninguna de las dos forma parte del MVP Android.
 
 El detalle y el plan de cierre están en [ALCANCE.md](ALCANCE.md) y [AVANCES.md](AVANCES.md).
 
@@ -165,6 +165,7 @@ SyncPass-Movil/
 │   │   └── theme/        # Tema Compose
 │   └── MainActivity.kt
 ├── app/src/test/         # Pruebas unitarias JVM
+├── syncpass_demo.mp4     # Evidencia de la grabación automática (~90 s)
 └── docs/                 # Documentación del proyecto
 ```
 

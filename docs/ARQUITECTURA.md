@@ -389,7 +389,7 @@ erDiagram
 > se agregarán las tablas remotas y la sincronización correspondiente. Esto se mantiene
 > como deuda técnica documentada y no bloquea la demo.
 
-La base Room sube a **versión 5**; `fallbackToDestructiveMigration` reconstruye la
+La base Room sube a **versión 10**; `fallbackToDestructiveMigration` reconstruye la
 caché y el seed vuelve a sembrar los datos demo.
 
 ---

@@ -2,6 +2,7 @@
 
 > **Formato:** basado en *Keep a Changelog* y versionado semántico adaptado a un entregable académico.
 > **Versión actual del MVP:** `1.7.0` — 2026-11-21.
+> **Última revisión documental:** 2026-11-30 (métricas, Room 10, dataset definitivo y web local).
 > **Registro rápido de sesiones:** [`REGISTRO.md`](REGISTRO.md).
 > **Objetivo del registro:** explicar qué cambió, por qué, qué archivos se vieron afectados y cómo impacta la compatibilidad.
 
@@ -34,7 +35,7 @@
 | Saludo personalizado en los cuatro paneles | `AdminPanel.kt`, `DocentePanel.kt`, `VoluntarioPanel.kt`, `BeneficiarioPanel.kt` | Mostrar “Hola, Nombre” según el perfil autenticado. |
 | Aislamiento de proyectos por docente | `SyncPassDao.kt`, `SyncPassRepository.kt`, `DocenteViewModel.kt` | Cada docente ve solo sus proyectos y eventos; el administrador ve todo. |
 | Filtro de eventos por voluntario | `SyncPassDao.kt`, `SyncPassRepository.kt`, `VoluntarioViewModel.kt` | Cada voluntario ve solo los eventos donde está asignado. |
-| Dataset demo ampliado | `LocalSeed.kt` | 3 docentes/proyectos, 9 eventos (6 pasados y 3 futuros), 14 beneficiarios y 87 inscripciones. |
+| Dataset demo ampliado | `LocalSeed.kt` | 3 docentes, 4 proyectos (uno compartido por dos docentes), 12 eventos (7 pasados y 5 futuros), 14 beneficiarios y 105 inscripciones. |
 | Perfiles “Rol - Nombre Apellido” y correos `@syncpass.cl` | `DemoAuth.kt`, `LocalSeed.kt`, `LoginScreen.kt` | Imagen corporativa y credenciales demo consistentes. |
 | Estado “Asistió” y aviso del pase QR | `BeneficiarioPanel.kt` | Clarificar que el QR se obtiene al inscribirse y el voluntario lo escanea al acreditar. |
 | Desglose por evento en el resumen del docente | `DocentePanel.kt` | Ver inscritos, asistencias y encuestas de cada evento, no solo el total del proyecto. |
@@ -51,7 +52,7 @@
 | --- | --- | --- | --- |
 | Visibilidad de proyectos | Si un docente no tenía proyectos, veía todo el catálogo local. | Ve solo los proyectos donde es coordinador o responsable docente. | Se separan las actividades por docente. |
 | Visibilidad de eventos de voluntarios | Todos los voluntarios veían todos los eventos. | Solo los eventos donde están asignados. | Coincide con la asignación mostrada al docente. |
-| Seed local | 1 docente, 2 proyectos y 3 eventos. | 3 docentes, 3 proyectos, 9 eventos y 87 inscripciones. | Más datos para informes y demostraciones. |
+| Seed local | 1 docente, 2 proyectos y 3 eventos. | 3 docentes, 4 proyectos, 12 eventos y 105 inscripciones. | Más datos para informes y demostraciones. |
 | Nombres demo | “Docente Demo”, “Voluntario Demo”, etc. | “Andrés Morales”, “Matías Contreras”, etc. | Perfiles realistas y ordenados. |
 | Correos demo | `@demo.cl`, `@duocuc.cl`, Gmail. | `nombre.apellido@syncpass.cl` en todos los perfiles. | Credenciales uniformes y corporativas. |
 | Tema de la app | Solo seguía el tema del sistema. | Automático, Claro u Oscuro, persistido. | El usuario controla la apariencia. |
@@ -72,7 +73,7 @@
 
 ### 2.4 Compatibilidad
 
-- Room sube a la versión `9`; al ser una demo se aplica migración destructiva y el seed se regenera.
+- Room sube a la versión `10`; al ser una demo se aplica migración destructiva y el seed se regenera.
 - Las credenciales demo cambian; si había una sesión demo guardada, hay que volver a entrar con el nuevo correo.
 - El contrato remoto de Supabase no cambia: el filtrado por responsable se resuelve en la capa local.
 - El modo oscuro no agrega dependencias: usa `SharedPreferences`.
@@ -98,13 +99,23 @@
 
 ### 2.6 Archivos afectados
 
-`DemoAuth.kt`, `LocalSeed.kt`, `SyncPassDao.kt`, `LoginScreen.kt`, `SyncPassDatabase.kt`, `SyncPassRepository.kt`, `DocenteViewModel.kt`, `VoluntarioViewModel.kt`, `VoluntarioPanel.kt`, `BeneficiarioPanel.kt`, `BeneficiarioViewModel.kt`, `AdminPanel.kt`, `DocentePanel.kt`, `VoluntarioPanel.kt`, `LocalSeed.kt`, `SyncPassDatabase.kt`, `Common.kt`, `DashboardScreen.kt`, `SyncStatusButton.kt`, `LoginScreen.kt`, `Theme.kt`, `ThemeMode.kt`, `ThemeModeSelector.kt`, `DashboardScreen.kt`, `MainActivity.kt` y documentación.
+`AdminPanel.kt`, `BeneficiarioPanel.kt`, `BeneficiarioViewModel.kt`, `Common.kt`, `DashboardScreen.kt`, `DemoAuth.kt`, `DocentePanel.kt`, `DocenteViewModel.kt`, `LocalSeed.kt`, `LoginScreen.kt`, `MainActivity.kt`, `SyncPassDao.kt`, `SyncPassDatabase.kt`, `SyncPassRepository.kt`, `SyncStatusButton.kt`, `Theme.kt`, `ThemeMode.kt`, `ThemeModeSelector.kt`, `VoluntarioPanel.kt`, `VoluntarioViewModel.kt` y documentación.
+
+### 2.7 Actualización documental — 2026-11-30
+
+| Cambio | Detalle |
+| --- | --- |
+| Proyecto hermano web | Se documenta la app local Django 5.2 + Tailwind (`SyncPass-Web` `0.3.0`) separada del prototipo HTML estático. |
+| Métricas | 46 archivos Kotlin principales, 12.071 líneas y 14 documentos en `docs/`. |
+| Dataset | 22 usuarios, 4 proyectos, 12 eventos y 105 inscripciones. |
+| Room | Versión vigente `10`, alineada con `SyncPassDatabase.kt`. |
+| Video demo | `syncpass_demo.mp4` se conserva en la raíz como evidencia de la grabación. |
 
 ---
 
 ## 3. `1.6.0` — 2026-11-17
 
-### 2.1 Agregado
+### 3.1 Agregado
 
 | Cambio | Archivos | Motivo |
 | --- | --- | --- |
@@ -116,7 +127,7 @@
 | Botón “Quitar ubicación GPS” | `UbicacionEventoDialog.kt` | Volver a `SIN_VALIDACION` sin borrar el evento. |
 | 25 pruebas nuevas | `UbicacionEventoTest.kt`, `UbicacionesChileTest.kt` | Cubrir parseo, validación y catálogo territorial. |
 
-### 2.2 Cambiado
+### 3.2 Cambiado
 
 | Cambio | Antes | Ahora | Impacto |
 | --- | --- | --- | --- |
@@ -127,7 +138,7 @@
 | Versión de la app | `1.0` (`versionCode 1`). | `1.6.0` (`versionCode 2`). | Se alinea con la numeración documentada. |
 | Pruebas unitarias | 46. | 72. | Se agregan 22 de GPS y 4 del catálogo de regiones. |
 
-### 2.3 Flujo de configuración GPS
+### 3.3 Flujo de configuración GPS
 
 1. El docente abre **Eventos** y presiona **“Configurar ubicación GPS”** en la tarjeta.
 2. Elige uno de los caminos:
@@ -139,7 +150,7 @@
 
 > El alta del evento no cambia: se sigue creando sin coordenadas y las asistencias quedan `SIN_VALIDACION` hasta que se configure el punto.
 
-### 2.4 Compatibilidad
+### 3.4 Compatibilidad
 
 | Aspecto | Estado |
 | --- | --- |
@@ -151,7 +162,7 @@
 | Login, roles y responsables | **Sin cambios.** |
 | minSdk / targetSdk | 24 / 37, sin cambios. |
 
-### 2.5 Archivos afectados
+### 3.5 Archivos afectados
 
 ```text
 app/src/main/java/cl/kcorp/syncpass/data/model/UbicacionEvento.kt              (nuevo)
@@ -164,7 +175,7 @@ app/src/test/java/cl/kcorp/syncpass/data/model/UbicacionesChileTest.kt         (
 app/build.gradle.kts
 ```
 
-### 2.6 Verificación
+### 3.6 Verificación
 
 - `./gradlew :app:testDebugUnitTest --offline` ✅ 72 pruebas, 0 fallos
 - `./gradlew :app:jacocoDebugUnitTestReport --offline` ✅ 82,7% instrucciones · 79,3% ramas · 94,1% líneas
@@ -174,7 +185,7 @@ app/build.gradle.kts
 
 ## 4. `1.5.0` — 2026-11-16
 
-### 2.1 Agregado
+### 4.1 Agregado
 
 | Cambio | Archivos | Motivo |
 | --- | --- | --- |
@@ -187,7 +198,7 @@ app/build.gradle.kts
 | Diálogo “Historial de responsables” | `DocentePanel.kt` | Consultar los cambios de cada proyecto o evento. |
 | Pruebas de cambios de responsables | `ResponsablesTest.kt` | Verificar altas, bajas y cambios de rol. |
 
-### 2.2 Cambiado
+### 4.2 Cambiado
 
 | Cambio | Antes | Ahora | Impacto |
 | --- | --- | --- | --- |
@@ -200,7 +211,7 @@ app/build.gradle.kts
 | Base Room | Versión 4. | Versión 5 con migración destructiva. | Nuevas tablas de responsables e historial. |
 | Pruebas unitarias | 42. | 46. | Nuevas pruebas de perfiles demo y cambios de responsables. |
 
-### 2.3 Historial y responsables
+### 4.3 Historial y responsables
 
 - Cada proyecto y evento guarda una lista de responsables con su rol (`DOCENTE` o `VOLUNTARIO`).
 - El historial registra `AGREGADO` y `ELIMINADO` con nombre, rol, fecha y quién realizó el cambio.
@@ -208,7 +219,7 @@ app/build.gradle.kts
 - La verificación se hace contra las tablas locales `responsable_cache` y `responsable_historial`.
 - La gestión de perfiles de usuario sigue en **Administrador → Usuarios**; desde ahí se agregan, editan o eliminan docentes, voluntarios y beneficiarios.
 
-### 2.4 Compatibilidad
+### 4.4 Compatibilidad
 
 | Aspecto | Estado |
 | --- | --- |
@@ -219,7 +230,7 @@ app/build.gradle.kts
 | Login Cognito | **Sin cambios.** El acceso demo solo aparece sin Supabase configurado. |
 | minSdk / targetSdk | 24 / 37, sin cambios. |
 
-### 2.5 Archivos afectados
+### 4.5 Archivos afectados
 
 ```text
 app/src/main/java/cl/kcorp/syncpass/MainActivity.kt
@@ -238,7 +249,7 @@ app/src/test/java/cl/kcorp/syncpass/data/auth/DemoAuthTest.kt
 app/src/test/java/cl/kcorp/syncpass/data/model/ResponsablesTest.kt             (nuevo)
 ```
 
-### 2.6 Verificación
+### 4.6 Verificación
 
 - `./gradlew :app:compileDebugKotlin` ✅
 - `./gradlew :app:testDebugUnitTest` ✅ 46 pruebas, 0 fallos
@@ -247,7 +258,7 @@ app/src/test/java/cl/kcorp/syncpass/data/model/ResponsablesTest.kt             (
 
 ## 5. `1.4.0` — 2026-11-16
 
-### 3.1 Agregado
+### 5.1 Agregado
 
 | Cambio | Archivos | Motivo |
 | --- | --- | --- |
@@ -255,7 +266,7 @@ app/src/test/java/cl/kcorp/syncpass/data/model/ResponsablesTest.kt             (
 | Conteo de eventos por proyecto | `ui/panels/DocenteViewModel.kt` | Saber si un proyecto tiene actividades antes de abrirlo. |
 | Aviso de proyecto sin eventos | `DocentePanel.kt` | Indicar “Aún no tiene eventos creados.” en la tarjeta del proyecto. |
 
-### 3.2 Cambiado
+### 5.2 Cambiado
 
 | Cambio | Antes | Ahora | Impacto |
 | --- | --- | --- | --- |
@@ -264,7 +275,7 @@ app/src/test/java/cl/kcorp/syncpass/data/model/ResponsablesTest.kt             (
 | Estado vacío de Eventos | “Este proyecto aún no tiene eventos.” | Incluye el nombre del proyecto seleccionado. | Mensaje más claro. |
 | Estado del ViewModel | No tenía conteo por proyecto. | `eventosPorProyecto` se carga al iniciar y se actualiza al crear/eliminar eventos; `eventosLoading` evita mostrar “sin eventos” mientras carga. | La tarjeta y la pestaña quedan sincronizadas con los cambios. |
 
-### 3.3 Compatibilidad
+### 5.3 Compatibilidad
 
 | Aspecto | Estado |
 | --- | --- |
@@ -273,14 +284,14 @@ app/src/test/java/cl/kcorp/syncpass/data/model/ResponsablesTest.kt             (
 | Datos existentes | **Sin migración.** El conteo se calcula en memoria. |
 | Pestañas y filtros | **Conservados.** El filtro por proyecto sigue siendo el mismo. |
 
-### 3.4 Archivos afectados
+### 5.4 Archivos afectados
 
 ```text
 app/src/main/java/cl/kcorp/syncpass/ui/panels/DocentePanel.kt
 app/src/main/java/cl/kcorp/syncpass/ui/panels/DocenteViewModel.kt
 ```
 
-### 3.5 Verificación
+### 5.5 Verificación
 
 - `./gradlew :app:compileDebugKotlin` ✅
 - `./gradlew :app:testDebugUnitTest` ✅ 42 pruebas, 0 fallos
@@ -289,7 +300,7 @@ app/src/main/java/cl/kcorp/syncpass/ui/panels/DocenteViewModel.kt
 
 ## 6. `1.3.0` — 2026-11-16
 
-### 4.1 Agregado
+### 6.1 Agregado
 
 | Cambio | Archivos | Motivo |
 | --- | --- | --- |
@@ -299,7 +310,7 @@ app/src/main/java/cl/kcorp/syncpass/ui/panels/DocenteViewModel.kt
 | Validación de respaldo en el repositorio | `SyncPassRepository.kt` | Proteger también las llamadas que no pasan por la UI. |
 | Pruebas de período | `FechaValidatorTest.kt` | Cubrir antes, después, primer día y último día. |
 
-### 4.2 Cambiado
+### 6.2 Cambiado
 
 | Cambio | Antes | Ahora | Impacto |
 | --- | --- | --- | --- |
@@ -307,14 +318,14 @@ app/src/main/java/cl/kcorp/syncpass/ui/panels/DocenteViewModel.kt
 | Diálogo de edición de evento | Recibía solo el nombre del proyecto. | Recibe el proyecto completo para conocer sus fechas. | Misma validación al editar. |
 | Formulario de evento | No mostraba el período del proyecto. | Muestra “Período del proyecto: …” y el error si el evento se sale. | El usuario entiende por qué no puede guardar. |
 
-### 4.3 Regla aplicada
+### 6.3 Regla aplicada
 
 - El evento debe comenzar en la fecha de inicio del proyecto o después.
 - El evento debe terminar en la fecha de término del proyecto o antes.
 - Como el proyecto usa solo fecha, el **último día completo** es válido (se admite cualquier hora de ese día).
 - La validación se aplica en la UI (botón deshabilitado + mensaje) y en el repositorio (rechazo de la operación).
 
-### 4.4 Compatibilidad
+### 6.4 Compatibilidad
 
 | Aspecto | Estado |
 | --- | --- |
@@ -325,7 +336,7 @@ app/src/main/java/cl/kcorp/syncpass/ui/panels/DocenteViewModel.kt
 | QR y validación GPS | **Sin cambios.** |
 | minSdk / targetSdk | 24 / 37, sin cambios. |
 
-### 4.5 Archivos afectados
+### 6.5 Archivos afectados
 
 ```text
 app/src/main/java/cl/kcorp/syncpass/data/model/FechaValidator.kt
@@ -334,7 +345,7 @@ app/src/main/java/cl/kcorp/syncpass/ui/panels/DocentePanel.kt
 app/src/test/java/cl/kcorp/syncpass/data/model/FechaValidatorTest.kt
 ```
 
-### 4.6 Verificación
+### 6.6 Verificación
 
 - `./gradlew :app:compileDebugKotlin` ✅
 - `./gradlew :app:testDebugUnitTest` ✅ 42 pruebas, 0 fallos
@@ -344,7 +355,7 @@ app/src/test/java/cl/kcorp/syncpass/data/model/FechaValidatorTest.kt
 
 ## 7. `1.2.0` — 2026-11-16
 
-### 5.1 Agregado
+### 7.1 Agregado
 
 | Cambio | Archivos | Motivo |
 | --- | --- | --- |
@@ -355,7 +366,7 @@ app/src/test/java/cl/kcorp/syncpass/data/model/FechaValidatorTest.kt
 | Pruebas de radio | `LocationValidatorTest.kt` | Verificar la normalización y la validación con radio ajustado. |
 | Región/comuna en tarjetas de evento | `DocentePanel.kt`, `VoluntarioPanel.kt` | Mostrar la ubicación legible del recinto. |
 
-### 5.2 Cambiado
+### 7.2 Cambiado
 
 | Cambio | Antes | Ahora | Impacto |
 | --- | --- | --- | --- |
@@ -366,13 +377,13 @@ app/src/test/java/cl/kcorp/syncpass/data/model/FechaValidatorTest.kt
 | Tarjetas de evento | Mostraban solo recinto y dirección. | Además muestran comuna y región cuando existen. | Ubicación más clara para docente y voluntario. |
 | Edición de evento | Permitía cambiar coordenadas y usar GPS. | Conserva las coordenadas existentes y solo permite cambiar región/comuna/radio. | No se pierden eventos ya georreferenciados. |
 
-### 5.3 Retirado
+### 7.3 Retirado
 
 - Campos **Latitud** y **Longitud** del formulario de creación y del diálogo de edición.
 - Botón **“Usar mi ubicación actual”** y el composable `LocationCaptureButton`.
 - Conversión manual de coordenadas (`toCoordinate`) y sus imports asociados.
 
-### 5.4 Compatibilidad
+### 7.4 Compatibilidad
 
 | Aspecto | Estado |
 | --- | --- |
@@ -384,7 +395,7 @@ app/src/test/java/cl/kcorp/syncpass/data/model/FechaValidatorTest.kt
 | QR y validación GPS | **Sin cambios** en el escáner del voluntario. |
 | minSdk / targetSdk | 24 / 37, sin cambios. |
 
-### 5.5 Archivos afectados
+### 7.5 Archivos afectados
 
 ```text
 app/src/main/java/cl/kcorp/syncpass/data/model/Models.kt
@@ -402,7 +413,7 @@ app/src/main/java/cl/kcorp/syncpass/ui/panels/VoluntarioPanel.kt
 app/src/test/java/cl/kcorp/syncpass/data/location/LocationValidatorTest.kt
 ```
 
-### 5.6 Verificación
+### 7.6 Verificación
 
 - `./gradlew :app:compileDebugKotlin` ✅
 - `./gradlew :app:testDebugUnitTest` ✅ 37 pruebas, 0 fallos
@@ -412,7 +423,7 @@ app/src/test/java/cl/kcorp/syncpass/data/location/LocationValidatorTest.kt
 
 ## 8. `1.1.0` — 2026-11-16
 
-### 6.1 Agregado
+### 8.1 Agregado
 
 | Cambio | Archivos | Motivo |
 | --- | --- | --- |
@@ -424,7 +435,7 @@ app/src/test/java/cl/kcorp/syncpass/data/location/LocationValidatorTest.kt
 | Validación de rango de fechas | `data/model/FechaValidator.kt` | Impedir que el término quede antes del inicio. |
 | Pruebas de fechas y formatos | `FechaValidatorTest`, `DateTimeUtilsTest` | Evidencia de la nueva lógica pura. |
 
-### 6.2 Cambiado
+### 8.2 Cambiado
 
 | Cambio | Antes | Ahora | Impacto |
 | --- | --- | --- | --- |
@@ -435,7 +446,7 @@ app/src/test/java/cl/kcorp/syncpass/data/location/LocationValidatorTest.kt
 | Asistencia | Solo `estadoValidacion`. | Además `registradoPor` y `fechaMarcacion`. | Trazabilidad de la acreditación. |
 | Base Room | Versión 2. | Versión 3 con migración destructiva. | La caché se reconstruye y el seed se reejecuta. |
 
-### 6.3 Corregido
+### 8.3 Corregido
 
 - **Fechas de término anteriores al inicio:** ahora se bloquea el guardado con un mensaje claro.
 - **Eventos sin proyecto explícito:** el formulario siempre muestra y permite elegir el proyecto.
@@ -443,7 +454,7 @@ app/src/test/java/cl/kcorp/syncpass/data/location/LocationValidatorTest.kt
 - **Asistencias sin responsable:** se guarda quién las registró y cuándo.
 - **Reloj ausente:** el dashboard muestra fecha y hora actualizadas cada segundo.
 
-### 6.4 Compatibilidad
+### 8.4 Compatibilidad
 
 | Aspecto | Estado |
 | --- | --- |
@@ -454,7 +465,7 @@ app/src/test/java/cl/kcorp/syncpass/data/location/LocationValidatorTest.kt
 | Formato de fechas | **Sin cambios en el contrato:** `yyyy-MM-dd` y `yyyy-MM-ddTHH:mm`. |
 | minSdk / targetSdk | 24 / 37, sin cambios. |
 
-### 6.5 Archivos afectados
+### 8.5 Archivos afectados
 
 ```text
 app/src/main/java/cl/kcorp/syncpass/data/model/Models.kt
@@ -480,7 +491,7 @@ app/src/test/java/cl/kcorp/syncpass/ui/components/DateTimeUtilsTest.kt       (nu
 app/src/test/java/cl/kcorp/syncpass/data/local/MappersTest.kt
 ```
 
-### 6.6 Verificación
+### 8.6 Verificación
 
 - `./gradlew :app:compileDebugKotlin --offline` ✅
 - `./gradlew :app:testDebugUnitTest --offline` ✅ 35 pruebas
@@ -491,7 +502,7 @@ app/src/test/java/cl/kcorp/syncpass/data/local/MappersTest.kt
 
 ## 9. `1.0.0-demo` — 2026-11-15
 
-### 7.1 Agregado
+### 9.1 Agregado
 
 | Cambio | Archivos | Motivo |
 | --- | --- | --- |
@@ -511,7 +522,7 @@ app/src/test/java/cl/kcorp/syncpass/data/local/MappersTest.kt
 | JaCoCo y tarea de reporte | `app/build.gradle.kts` | Medir cobertura ≥ 30%. |
 | Documentación completa | `docs/**` | C4, alcance, requisitos, mockups y bitácora. |
 
-### 7.2 Cambiado
+### 9.2 Cambiado
 
 | Cambio | Antes | Ahora | Impacto |
 | --- | --- | --- | --- |
@@ -525,7 +536,7 @@ app/src/test/java/cl/kcorp/syncpass/data/local/MappersTest.kt
 | Dashboard | Sync automática silenciosa. | Botón manual + estado + mensaje. | Requisito de rúbrica. |
 | Seed | No existía. | Se ejecuta solo si Room está vacía. | Primer arranque con datos. |
 
-### 7.3 Corregido
+### 9.3 Corregido
 
 - **Falsos negativos por precisión GPS:** se agrega tolerancia acotada en lugar de comparar solo `distancia ≤ radio`.
 - **Asistencias de eventos sin coordenadas:** antes quedaban fuera de las métricas; ahora se cuentan como `SIN_VALIDACION`.
@@ -534,7 +545,7 @@ app/src/test/java/cl/kcorp/syncpass/data/local/MappersTest.kt
 - **Pérdida de operaciones sin red:** la asistencia se encola con su estado de validación.
 - **Reutilización de GPS:** se evita pedir una lectura nueva si la última tiene menos de 90 s.
 
-### 7.4 Seguridad
+### 9.4 Seguridad
 
 - No se incorporaron tokens ni credenciales reales al código.
 - La configuración remota se inyecta por `local.properties` o variables de entorno.
@@ -542,7 +553,7 @@ app/src/test/java/cl/kcorp/syncpass/data/local/MappersTest.kt
 - Se documentó la necesidad de rotar cualquier credencial expuesta.
 - El QR se valida por formato y pertenencia al evento seleccionado.
 
-### 7.5 Compatibilidad
+### 9.5 Compatibilidad
 
 | Aspecto | Estado |
 | --- | --- |
@@ -556,7 +567,7 @@ app/src/test/java/cl/kcorp/syncpass/data/local/MappersTest.kt
 
 > **Nota sobre el seed:** si el dispositivo ya tiene una base Room con proyectos o usuarios, el seed **no** se ejecuta. Para forzar el dataset demo hay que borrar los datos de la app o desinstalarla.
 
-### 7.6 Archivos afectados
+### 9.6 Archivos afectados
 
 **Código principal**
 
@@ -605,7 +616,7 @@ docs/mockups/index.html
 docs/users.md
 ```
 
-### 7.7 Migración y reversión
+### 9.7 Migración y reversión
 
 **Migración**
 

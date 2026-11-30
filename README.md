@@ -44,6 +44,11 @@ Luego compila de nuevo (`Build > Rebuild Project` o `./gradlew assembleDebug`).
 - **Supabase está offline** por ahora; la app opera con datos ficticios locales.
 - Cuando el modelo de Supabase esté disponible se agregará la sincronización de proyectos, eventos, responsables e historial.
 
+## Proyecto hermano y evidencia
+
+- `../SyncPass-Web`: prototipo HTML estático y aplicación local **Django + Tailwind** (`syncpass_web`) con el mismo dataset ficticio. Tiene documentación propia en su carpeta `docs/`.
+- `syncpass_demo.mp4`: grabación automática de la demo (~90 s, vertical, sin audio). Se regenera con `python3 tools/demo_80s.py`; instrucciones en `docs/DEMO_AUTOMATICA.md`.
+
 ## Responsables de proyectos y eventos
 
 - Cada proyecto y evento puede tener varios **docentes y voluntarios responsables**.

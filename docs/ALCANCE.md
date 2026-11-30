@@ -43,7 +43,7 @@ Ver wireframes y trazabilidad en [MOCKUPS.md](MOCKUPS.md).
 | API Gateway | Opcional según la rúbrica. |
 | Notificaciones push | No es parte del flujo crítico del MVP. |
 | Exportación PDF/CSV | Mejora posterior; hoy el informe es textual en pantalla. |
-| Portal web administrativo | El alcance de la app Android es móvil. Existe un prototipo visual independiente en `../../SyncPass-Web`, sin backend. |
+| Portal web administrativo | El alcance de la app Android es móvil. Existe un prototipo visual y una versión web local independiente en `../../SyncPass-Web/syncpass_web` (Django + Tailwind, SQLite, mismos datos ficticios); no forma parte del APK ni de la sincronización remota de esta entrega. |
 | Integración con calendario o mapas externos | Mejora futura. |
 | Firma digital o biometría | No requerida para acreditar presencia. |
 | Datos reales de beneficiarios | Restricción académica: solo datos ficticios. |
@@ -102,7 +102,8 @@ El MVP se considera aceptado cuando:
 - APK debug.
 - Suite de pruebas unitarias y reporte JaCoCo.
 - Documentación en `/docs` (problema, requisitos, alcance, tecnologías, arquitectura, metodología, avances, cambios, mockups y credenciales).
-- Guion de demo y cuentas ficticias.
+- Guion de demo, cuentas ficticias y video `syncpass_demo.mp4` como evidencia de la grabación.
+- Versión web local complementaria en `../../SyncPass-Web/syncpass_web` (Django + Tailwind, SQLite, mismo dataset). No forma parte del APK ni de esta entrega móvil, pero se conserva como tablero de gestión y métricas para escritorio.
 
 ## 8. Roadmap posterior al MVP
 
@@ -115,6 +116,8 @@ El MVP se considera aceptado cuando:
 | Media | Notificaciones y recordatorios. | Mayor participación. |
 | Media | Panel de auditoría de asistencias. | Trazabilidad reforzada. |
 | Media | Sincronizar las coordenadas GPS configuradas desde la tarjeta con el esquema remoto. | Validación consistente entre dispositivos. |
+| Media | Consolidar la web local y decidir el backend compartido (Django único o Supabase/PostgREST). | Una sola fuente de datos para móvil y web. |
+| Media | Migrar la web de SQLite a PostgreSQL y agregar CI/E2E. | Web lista para datos compartidos. |
 | Baja | Mapas y sugerencia de recinto. | Mejor experiencia de configuración. |
 
 ## 9. Gestión de cambios de alcance

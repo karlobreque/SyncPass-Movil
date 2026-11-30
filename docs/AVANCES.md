@@ -1,6 +1,6 @@
 # Avances del proyecto
 
-> **Última actualización:** 2026-11-21
+> **Última actualización:** 2026-11-30
 > **Registro rápido de sesiones:** [`REGISTRO.md`](REGISTRO.md).
 > **Estado:** MVP funcional en modo local/demo, compilado y con pruebas unitarias en verde.
 > **Alcance de este informe:** qué se encontró, qué se implementó, cómo se verificó y qué queda pendiente para la entrega y la defensa.
@@ -17,9 +17,10 @@ El proyecto pasó de un cliente Android que dependía por completo de Supabase a
 | APK generado | `app/build/outputs/apk/debug/app-debug.apk` (~37 MB) |
 | Pruebas unitarias | 72 ejecutadas, 0 fallos, 0 errores |
 | Cobertura JaCoCo (dominio) | 82,7% instrucciones · 79,3% ramas · 94,1% líneas |
-| Código principal | 43 archivos Kotlin · 11.121 líneas |
+| Código principal | 46 archivos Kotlin · 12.071 líneas |
 | Código de pruebas | 9 archivos Kotlin · 858 líneas |
-| Documentación | 12 documentos + presentación HTML interactiva |
+| Documentación | 14 documentos + presentación HTML interactiva |
+| Web local (proyecto hermano) | Django 5.2 + Tailwind · `0.3.0` · 23 pruebas · SQLite |
 | Modo local | Operativo con seed ficticio y fallbacks del repositorio |
 | Etapa actual | **Pruebas locales:** se validan reglas y CRUD en Room antes de integrar Supabase |
 | Modo remoto | Supabase **offline** por ahora; integración y sincronización planificadas para una fase posterior |
@@ -44,7 +45,7 @@ Antes de intervenir se revisaron el código, el caso y la rúbrica `EVA3/prueba3
 | 2 | Sin backend Spring Boot/EC2 en el repositorio. | Brecha frente a la rúbrica. | Documentado como deuda prioritaria; no se simuló como implementado. |
 | 3 | Sin validación de presencia física. | No se cumplía el requisito de cercanía al evento. | Validador Haversine + GPS + bloqueo por radio. |
 | 4 | Sin pruebas unitarias reales (solo `2 + 2`). | Cobertura 0% y sin evidencia de calidad. | 20 pruebas de dominio + 1 de sanidad, JaCoCo configurado. |
-| 5 | Sin documentación en `/docs`. | Sin C4, alcance ni mockups. | 12 documentos profesionales + presentación HTML. |
+| 5 | Sin documentación en `/docs`. | Sin C4, alcance ni mockups. | 14 documentos profesionales + presentación HTML. |
 | 6 | La app no permitía entrar sin Cognito. | Demo imposible sin nube. | Acceso rápido demo por rol. |
 | 7 | Sincronización solo automática. | La rúbrica exige mecanismo explícito. | Botón “Sincronizar ahora” + contador + mensaje. |
 | 8 | Métricas dependían del backend. | Informes vacíos en modo local. | Cálculo local desde Room. |
@@ -342,12 +343,12 @@ El umbral exigido por la rúbrica (≥ 30%) se supera con holgura en las tres m�
 
 | Elemento | Valor |
 | --- | --- |
-| Archivos Kotlin principales | 43 |
-| Líneas principales | 11.121 |
+| Archivos Kotlin principales | 46 |
+| Líneas principales | 12.071 |
 | Archivos de prueba | 9 |
 | Líneas de prueba | 858 |
 | APK debug | ~37 MB |
-| Documentos | 12 |
+| Documentos | 14 |
 
 ---
 
@@ -396,7 +397,8 @@ Artefactos:
 | Offline-first | Implementado | Room + `pending_action`. |
 | Sync manual | Implementado | Botón y contador. |
 | Sync automática | Implementado | `SyncWorker` + WorkManager. |
-| Documentación | Completa para el MVP | 12 documentos + presentación HTML. |
+| Documentación | Completa para el MVP | 14 documentos + presentación HTML. |
+| Web local (SyncPass-Web) | Implementado fuera de este repositorio | Django 5.2 + Tailwind, SQLite, 23 pruebas; ver `../../SyncPass-Web/docs/ARQUITECTURA_WEB.md`. |
 | Backend Spring Boot/EC2 | Pendiente | Fuera del repositorio actual. |
 | Sync remota verificada | Pendiente | Sin credenciales ni instancias. |
 
@@ -454,6 +456,7 @@ Ejecutar en un dispositivo o emulador con GPS y cámara:
 | Media | Pruebas instrumentadas de GPS y cámara. | Cobertura de flujos nativos. |
 | Media | Sincronizar `responsable_cache`, `responsable_historial` y la auditoría con el esquema remoto. | Responsables e historial compartidos entre dispositivos. |
 | Media | Sincronizar `latitud`, `longitud` y `radio_validacion_metros` configurados desde la tarjeta. | Validación GPS consistente entre dispositivos. |
+| Media | Consolidar la web local y decidir el backend compartido (Django único o Supabase/PostgREST). | Evitar dos fuentes de datos y alinear móvil + web. |
 | Media | Exportación de informes PDF/CSV. | Evidencia entregable. |
 | Media | Notificaciones de recordatorio. | Mayor participación. |
 | Baja | Mapas para elegir recinto. | Mejor configuración de eventos. |

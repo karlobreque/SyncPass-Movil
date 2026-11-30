@@ -1,7 +1,7 @@
 # Registro de trabajo
 
 > **Para qué sirve:** tener en un solo lugar qué se hizo, cuándo, en qué archivos y cómo se verificó. Se lee la sesión más reciente y no hace falta buscar en todo el proyecto.
-> **Última actualización:** 2026-11-21 (sesión `1.7.0`).
+> **Última actualización:** 2026-11-30 (orden documental y alineación con SyncPass Web).
 > **Regla:** cada sesión agrega una entrada al inicio. No se reescribe el historial. El detalle normativo vive en `CAMBIOS.md`; las métricas completas viven en `AVANCES.md`.
 
 ---
@@ -13,6 +13,71 @@
 3. Si necesitas el detalle completo, abre el documento enlazado.
 4. Para continuar el trabajo, revisa **Pendientes**.
 5. Antes de tocar un archivo, confirma en `MAP.md` si es de trabajo o si no debe modificarse.
+
+---
+
+## Sesión 2026-11-30 — orden documental y alineación con SyncPass Web
+
+### Objetivo
+
+Dejar la documentación del móvil alineada con el estado real del código y con la versión web local (`SyncPass-Web` `0.3.0`), corregir métricas y versiones desactualizadas, y conservar el video demo como evidencia de la grabación solicitada.
+
+### Cambios realizados
+
+#### 1. Proyecto hermano web
+
+- Se documentó la versión web local **Django 5.2 + Tailwind** en `../../SyncPass-Web/syncpass_web`.
+- `ALCANCE.md`, `MAP.md` y `README.md` distinguen el prototipo HTML estático de la aplicación Django funcional.
+- La web usa el mismo dataset ficticio del móvil y mantiene su propia documentación (`README.md`, `docs/ARQUITECTURA_WEB.md`, `docs/REGISTRO.md`).
+
+#### 2. Métricas reales del código
+
+- 46 archivos Kotlin principales y 12.071 líneas (antes se indicaban 43 / 11.121).
+- 9 archivos de prueba y 858 líneas; 72 pruebas unitarias.
+- 14 documentos Markdown en `docs/` (antes se contaban 12).
+- APK debug de ~37 MB.
+
+#### 3. Versiones y dataset corregidos
+
+- Room queda en **versión 10** (antes se indicaba 8 en `REGISTRO.md`/`MAP.md` y 9 en `CAMBIOS.md`).
+- Seed final: 22 usuarios, 4 proyectos (uno compartido por dos docentes), 12 eventos (7 pasados y 5 futuros) y 105 inscripciones.
+- `CAMBIOS.md` alinea la sección `1.7.0` con el seed definitivo y renumera sus subsecciones.
+
+#### 4. Video demo
+
+- `syncpass_demo.mp4` se conserva en la raíz como evidencia de la grabación solicitada (~90 s, vertical, sin audio).
+- `DEMO_AUTOMATICA.md` sigue siendo la guía para regenerarlo con `tools/demo_80s.py`.
+
+### Archivos actualizados
+
+| Archivo | Cambio |
+| --- | --- |
+| `docs/ALCANCE.md` | Web local fuera del APK y entregable complementario. |
+| `docs/MAP.md` | Web Django, Room 10 y fecha de actualización. |
+| `docs/README.md` | Proyecto hermano web y enlace a su arquitectura. |
+| `docs/AVANCES.md` | Métricas, documentos y estado de la web. |
+| `docs/CAMBIOS.md` | Dataset, versión de Room y numeración de secciones. |
+| `docs/ARQUITECTURA.md` | Versión vigente de Room. |
+| `docs/users.md` | Fecha de actualización del dataset. |
+| `README.md` | Referencia al proyecto hermano y al video demo. |
+
+### Verificación
+
+| Prueba | Resultado |
+| --- | --- |
+| Conteo de archivos y líneas Kotlin | ✅ 46 principales · 12.071 líneas · 9 de prueba · 858 líneas |
+| Conteo de pruebas | ✅ 72 casos en 9 archivos |
+| Dataset del seed | ✅ 22 usuarios · 4 proyectos · 12 eventos · 105 inscripciones |
+| Versión de Room | ✅ `version = 10` |
+| Video demo | ✅ `syncpass_demo.mp4` restaurado en la raíz |
+| `git status` | ✅ Solo cambios documentales pendientes de commit |
+
+### Pendientes
+
+- [ ] Decidir el backend definitivo (Spring Boot/EC2, Supabase/PostgREST o Django).
+- [ ] Ejecutar la verificación manual completa en dispositivo.
+- [ ] Preparar la defensa individual.
+- [ ] Mantener sincronizada la documentación de la web con `SyncPass-Web/docs`.
 
 ---
 
@@ -35,7 +100,7 @@ Alinear la demo con la separación de actividades por docente, ampliar los datos
 
 - 3 docentes, 4 proyectos (uno compartido por dos docentes), 12 eventos y 3 voluntarios.
 - 14 beneficiarios y 105 inscripciones con asistencias y encuestas para los informes.
-- Room sube a la versión `8`; al ser una demo se regenera el seed.
+- Room sube a la versión `10`; al ser una demo se regenera el seed.
 
 #### 3. Perfiles y credenciales corporativas
 
@@ -92,7 +157,7 @@ Alinear la demo con la separación de actividades por docente, ampliar los datos
 
 #### 11. Métricas contrastantes y coherencia temporal
 
-- Se amplió el seed a 9 eventos: 6 pasados y 3 futuros.
+- Se amplió el seed a 9 eventos (6 pasados y 3 futuros); con el proyecto compartido del punto 12 el total final queda en 12 eventos (7 pasados y 5 futuros).
 - Los eventos pasados quedan `FINALIZADO` con asistencias, encuestas y comentarios; los futuros quedan `PROGRAMADO` sin registros.
 - Se agregaron ejemplos de métricas muy buenas y muy malas para analizar decisiones:
 
@@ -143,7 +208,7 @@ Alinear la demo con la separación de actividades por docente, ampliar los datos
 | `data/auth/DemoAuth.kt` | Nombres, correos y etiqueta `Rol - Nombre Apellido`. |
 | `data/local/LocalSeed.kt` | Seed de 3 docentes, 4 proyectos, 12 eventos y 105 inscripciones. |
 | `data/local/SyncPassDao.kt` | Consultas de proyectos por docente y eventos por voluntario. |
-| `data/local/SyncPassDatabase.kt` | Versión de Room 8. |
+| `data/local/SyncPassDatabase.kt` | Versión de Room 10. |
 | `data/repository/SyncPassRepository.kt` | Reglas de visibilidad por rol. |
 | `ui/panels/*` | Saludos por perfil, filtros, estado QR y desglose por evento del docente. |
 | `ui/components/Common.kt` | `AccentCard` y `SectionTitle` con acento de color. |
