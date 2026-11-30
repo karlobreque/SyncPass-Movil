@@ -216,7 +216,7 @@ cl.kcorp.syncpass
 │   ├── local         Entities, SyncPassDao, SyncPassDatabase, LocalSeed, Mappers
 │   ├── location      LocationProvider, LocationValidator
 │   ├── model         Models (Usuario, Proyecto, Evento, Inscripcion, etc.)
-│   ├── remote        SupabaseClient, SupabaseConfig
+│   ├── remote        SupabaseApi (Retrofit), SupabaseClient, SupabaseDataSource, SupabaseConfig
 │   ├── repository    DefaultSyncPassRepository
 │   └── sync          SyncScheduler, SyncWorker
 ├── di
@@ -254,6 +254,30 @@ SyncPassApplication (@HiltAndroidApp)
 - Los ViewModels dependen de la interfaz `domain.repository.SyncPassRepository`, no de la implementación.
 - `SyncWorker` obtiene el repositorio con un `@EntryPoint`, porque WorkManager corre fuera del grafo de Compose.
 - El seed inicial se ejecuta en `SyncPassApplication.onCreate()` solo si la base está vacía.
+
+### 5.2 Flujo reactivo y capa remota
+
+```text
+Room DAO (Flow) ──┐
+                  ├── observarProyectos / observarEventos / observarInscripciones
+responsable_cache ┘                 │
+                                    ▼
+                            ViewModel (StateFlow)
+                                    ▲
+                                    │
+                          SyncPassRepository
+                          ├── Room (escritura y caché)
+                          └── SupabaseDataSource
+                                    │
+                              SupabaseClient
+                                    │
+                               SupabaseApi (Retrofit)
+```
+
+- Las consultas `Flow` emiten al cambiar la tabla; la UI se actualiza sin llamar `load()` otra vez.
+- `combinar`/`combine` une proyectos o eventos con sus responsables para que un cambio de asignación también se refleje.
+- `SupabaseDataSource` es la frontera de red: el repositorio no conoce Retrofit ni OkHttp.
+- `SupabaseApi` usa `@Url` porque PostgREST arma consultas dinámicas con `select`, `eq`, `in`, `order`, etc.
 
 ---
 
@@ -660,6 +684,8 @@ Docente → Informes → métricas agregadas
 | ADR-09 | Datos ficticios en seed | Datos reales | Restricción académica y privacidad. |
 | ADR-10 | Hilt para inyección | Repositorio `object` global e `init(context)` | Elimina estado global, facilita pruebas y centraliza Room/red. |
 | ADR-11 | Repositorio como interfaz | Depender de la clase concreta | Permite dobles de prueba y cambia la implementación sin tocar ViewModels. |
+| ADR-12 | DAO con `Flow` | Recargar listas manualmente | La UI reacciona a Room y se elimina código de refresco. |
+| ADR-13 | Retrofit con `@Url` | OkHttp manual o endpoints fijos | Tipa las llamadas sin perder las consultas dinámicas de PostgREST. |
 
 ---
 

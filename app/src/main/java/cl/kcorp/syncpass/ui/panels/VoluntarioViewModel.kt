@@ -9,8 +9,10 @@ import cl.kcorp.syncpass.data.location.ValidacionUbicacion
 import cl.kcorp.syncpass.data.model.Evento
 import cl.kcorp.syncpass.data.model.Inscrito
 import cl.kcorp.syncpass.data.model.MetricasEvento
+import cl.kcorp.syncpass.data.model.Usuario
 import cl.kcorp.syncpass.domain.repository.SyncPassRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +45,8 @@ class VoluntarioViewModel @Inject constructor(
     val state: StateFlow<VoluntarioUiState> = _state.asStateFlow()
 
     private var processing = false
+    private var eventosJob: Job? = null
+    private var inscritosJob: Job? = null
 
     fun loadEventos(session: UserSession) {
         viewModelScope.launch {
@@ -61,6 +65,19 @@ class VoluntarioViewModel @Inject constructor(
                 evento.idEvento to repository.getMetricasEvento(evento.idEvento)
             }
             _state.update { it.copy(eventos = eventos, metricas = metricas, loading = false) }
+            if (usuario != null) observarEventos(usuario)
+        }
+    }
+
+    private fun observarEventos(usuario: Usuario) {
+        eventosJob?.cancel()
+        eventosJob = viewModelScope.launch {
+            repository.observarEventos(usuario).collect { eventos ->
+                val metricas = eventos.associate { evento ->
+                    evento.idEvento to repository.getMetricasEvento(evento.idEvento)
+                }
+                _state.update { it.copy(eventos = eventos, metricas = metricas) }
+            }
         }
     }
 
@@ -229,6 +246,12 @@ class VoluntarioViewModel @Inject constructor(
         viewModelScope.launch {
             val inscritos = repository.getInscritosByEvento(idEvento)
             _state.update { it.copy(inscritos = inscritos) }
+            inscritosJob?.cancel()
+            inscritosJob = viewModelScope.launch {
+                repository.observarInscritosByEvento(idEvento).collect { lista ->
+                    _state.update { it.copy(inscritos = lista) }
+                }
+            }
         }
     }
 }

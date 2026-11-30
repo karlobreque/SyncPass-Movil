@@ -80,8 +80,9 @@ Se priorizó la lógica de dominio pura:
 | `ResponsablesTest` | Altas, bajas y cambios de rol de responsables. |
 | `MappersTest` | Round-trip modelo ↔ entidad y campos opcionales. |
 | `ExampleUnitTest` | Sanidad del entorno de pruebas. |
+| `AdminViewModelTest` | `AdminViewModel` con un repositorio falso y `Dispatchers.Main` de prueba. |
 
-**Total:** 72 casos, 0 fallos.
+**Total:** 73 casos, 0 fallos.
 
 Comando:
 
@@ -101,9 +102,9 @@ Resultado actual:
 
 | Métrica | Cobertura |
 | --- | --- |
-| Instrucciones | 82,4% |
+| Instrucciones | 82,6% |
 | Ramas | 78,6% |
-| Líneas | 93,7% |
+| Líneas | 94,1% |
 | Complejidad | 69,7% |
 | Métodos | 71,4% |
 | Clases | 81,8% |

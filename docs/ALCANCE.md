@@ -73,8 +73,8 @@ Ver wireframes y trazabilidad en [MOCKUPS.md](MOCKUPS.md).
 | `/docs/ARQUITECTURA.md` con C4 (C1, C2, C3) | **Implementado** | Diagramas Mermaid y explicación de contenedores/componentes. |
 | `/docs/ALCANCE.md` con RF, RNF, casos de uso y flujos | **Implementado** | Este documento + `REQUISITOS.md`. |
 | Mockups de todas las vistas y trazabilidad | **Implementado** | `MOCKUPS.md` con wireframes y estado por vista. |
-| Unit tests | **Implementado** | 72 pruebas JUnit (71 de dominio + 1 de sanidad del entorno). |
-| Cobertura JaCoCo ≥ 30% | **Implementado** | 82,4% instrucciones y 93,7% líneas en el perímetro de dominio medido. |
+| Unit tests | **Implementado** | 73 pruebas JUnit (incluye 1 de ViewModel con repositorio falso). |
+| Cobertura JaCoCo ≥ 30% | **Implementado** | 82,6% instrucciones y 94,1% líneas en el perímetro de dominio medido. |
 | Defensa individual | **Pendiente** | Preparar explicación de MVVM, offline-first, GPS y autenticación. |
 
 ## 6. Criterios de aceptación del MVP

@@ -52,8 +52,8 @@ android {
         applicationId = "cl.kcorp.syncpass"
         minSdk = 24
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.8.0"
+        versionCode = 5
+        versionName = "1.8.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -100,6 +100,7 @@ dependencies {
     // Sincronización en segundo plano de la cola offline
     implementation("androidx.work:work-runtime-ktx:2.10.5")
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

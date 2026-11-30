@@ -75,7 +75,8 @@ Luego compila de nuevo (`Build > Rebuild Project` o `./gradlew assembleDebug`).
 - Los paneles usan ViewModels (`DocenteViewModel`, `VoluntarioViewModel`, `BeneficiarioViewModel`, `AdminViewModel`) y `StateFlow`.
 - **Hilt** inyecta el repositorio, Room y el cliente HTTP; los ViewModels se obtienen con `hiltViewModel()`.
 - `SyncPassRepository` es una interfaz (`domain/repository`) con implementación en `data/repository`.
-- La implementación centraliza Supabase y la caché Room.
+- La implementación centraliza la caché Room y la capa remota `SupabaseDataSource` (Retrofit).
+- Room expone `Flow` para que proyectos, eventos, inscripciones e inscritos se actualicen sin recargar manualmente.
 - `SyncWorker` + `SyncScheduler` se encargan de la sincronización en segundo plano.
 
 ## Perfiles

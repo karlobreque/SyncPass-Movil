@@ -34,15 +34,17 @@
 | `data/model/UbicacionEvento.kt` | Parseo de coordenadas/enlaces de Google Maps y reglas de precisión/radio del punto GPS. **Código puro.** | 🟢 | Cambios en el flujo de ubicación del evento. Tiene tests. |
 | `data/local/Entities.kt` | Entidades Room: `proyecto_cache`, `responsable_cache`, `responsable_historial`, `evento_cache`, `inscripcion_cache`, `inscrito_cache`, `usuario_cache`, `pending_action`. | 🟡 | Si cambia el modelo de datos. **Implica bump de versión de BD.** |
 | `data/local/SyncPassDatabase.kt` | Base Room versión 10, `fallbackToDestructiveMigration`. | 🟡 | Solo cambios de esquema o versión. |
-| `data/local/SyncPassDao.kt` | Consultas Room: CRUD, métricas, pendientes, `markAsistencia`, proyectos por docente y eventos por voluntario. | 🟢 | Nuevas consultas locales o filtros. |
+| `data/local/SyncPassDao.kt` | Consultas Room: CRUD, métricas, pendientes, `markAsistencia`, proyectos por docente, eventos por voluntario y versiones `Flow` para observación reactiva. | 🟢 | Nuevas consultas locales, filtros o flujos. |
 | `data/local/LocalSeed.kt` | Dataset ficticio ampliado: 22 usuarios, 4 proyectos (uno compartido por dos docentes), 12 eventos (7 pasados y 5 futuros), 105 inscripciones y correos `@syncpass.cl`. | 🟢 | Cambiar datos de la demo. |
 | `data/local/Mappers.kt` | Conversión modelo ↔ entidad. | 🟢 | Si cambian modelos o entidades. |
 | `data/location/LocationValidator.kt` | Haversine, radio, precisión y estados de validación. **Código puro.** | 🟢 | Cambios en la regla GPS. Tiene tests. |
 | `data/location/LocationProvider.kt` | Lectura GPS con `LocationManager`, precisión y antigüedad. | 🟢 | Ajustes de lectura de ubicación. |
 | `data/remote/SupabaseConfig.kt` | Lee `SUPABASE_URL` y `SUPABASE_ANON_KEY` del `BuildConfig`. | 🟡 | Si cambian las claves de configuración. |
-| `data/remote/SupabaseClient.kt` | Cliente HTTP/PostgREST para Supabase. Recibe `OkHttpClient` por inyección. | 🟢 | Endpoints, payloads o manejo de errores remotos. |
-| `domain/repository/SyncPassRepository.kt` | **Contrato de datos** que consumen los ViewModels. | 🟢 | Nuevos métodos o cambios de firma. |
-| `data/repository/DefaultSyncPassRepository.kt` | **Única fuente de verdad.** Implementación `@Singleton` con Room y Supabase inyectados: remoto con fallback local, métricas, asistencia, encuestas y sync. | 🟢 | Casi cualquier cambio de flujo de datos. |
+| `data/remote/SupabaseApi.kt` | Interfaz Retrofit para PostgREST con `@Url`, `@Body` y `Prefer`. | 🟢 | Endpoints, verbos HTTP o encabezados. |
+| `data/remote/SupabaseClient.kt` | Cliente PostgREST sobre `SupabaseApi`; centraliza errores `SupabaseException`. | 🟢 | Manejo de errores, payloads o consultas. |
+| `data/remote/SupabaseDataSource.kt` | Interfaz remota + implementación inyectable que usa `SupabaseClient`. | 🟢 | Cambiar la implementación de red o agregar operaciones remotas. |
+| `domain/repository/SyncPassRepository.kt` | **Contrato de datos** que consumen los ViewModels, incluidos los métodos `observar...`. | 🟢 | Nuevos métodos o cambios de firma. |
+| `data/repository/DefaultSyncPassRepository.kt` | **Única fuente de verdad.** Implementación `@Singleton` con Room, capa remota y flujos inyectados: remoto con fallback local, métricas, asistencia, encuestas y sync. | 🟢 | Casi cualquier cambio de flujo de datos. |
 | `di/DatabaseModule.kt` | Provee `SyncPassDatabase` y `SyncPassDao`. | 🟡 | Cambios de base de datos o versión. |
 | `di/NetworkModule.kt` | Provee `OkHttpClient` con timeouts y logging solo en debug. | 🟡 | Cambios de timeouts, interceptores o logging. |
 | `di/RepositoryModule.kt` | Vincula `SyncPassRepository` con `DefaultSyncPassRepository`. | 🟡 | Cambios de implementación del repositorio. |
@@ -68,11 +70,11 @@
 | `ui/panels/AdminPanel.kt` | Panel admin: usuarios, roles, pestañas embebidas de otros roles y saludo “Hola, Nombre”. | 🟢 | CRUD de usuarios o encabezado. |
 | `ui/panels/AdminViewModel.kt` | Lógica del panel admin. | 🟢 | CRUD de usuarios/roles. |
 | `ui/panels/DocentePanel.kt` | Proyectos, eventos, responsables docentes/voluntarios, historial, formulario con región/comuna y radio, informes, configuración GPS del evento, saludo “Hola, Nombre” y bloques con acento (próximo evento, proyectos, detalle por evento). | 🟢 | Cambios en pantallas docentes, formulario de evento o ubicación GPS. |
-| `ui/panels/DocenteViewModel.kt` | Proyectos visibles por docente, eventos, responsables, historial, conteo por proyecto, ubicación GPS, métricas e informes. | 🟢 | Cambios en flujos docentes o visibilidad. |
+| `ui/panels/DocenteViewModel.kt` | Proyectos y eventos observados con `Flow`, responsables, historial, conteo por proyecto, ubicación GPS, métricas e informes. | 🟢 | Cambios en flujos docentes o visibilidad. |
 | `ui/panels/VoluntarioPanel.kt` | Lista de eventos asignados, inscritos, escáner QR, `GpsStatusCard` y saludo “Hola, Nombre”. | 🟢 | Cambios en acreditación o GPS UI. |
-| `ui/panels/VoluntarioViewModel.kt` | Validación GPS, escaneo, registro de asistencia y filtro por eventos asignados. | 🟢 | Cambios en el flujo de asistencia o visibilidad. |
+| `ui/panels/VoluntarioViewModel.kt` | Validación GPS, escaneo, registro de asistencia, eventos e inscritos observados con `Flow`. | 🟢 | Cambios en el flujo de asistencia o visibilidad. |
 | `ui/panels/BeneficiarioPanel.kt` | Información, eventos, pase QR, encuesta, estado “Asistió” y saludo “Hola, Nombre”. | 🟢 | Cambios en inscripción, QR o encuesta. |
-| `ui/panels/BeneficiarioViewModel.kt` | Inscripción, cancelación, encuesta y QR. | 🟢 | Cambios en flujos del beneficiario. |
+| `ui/panels/BeneficiarioViewModel.kt` | Inscripción, cancelación, encuesta, QR, eventos e inscripciones observados con `Flow`. | 🟢 | Cambios en flujos del beneficiario. |
 | `ui/scanner/QrScannerScreen.kt` | Cámara con CameraX y ML Kit. | 🟢 | Cambios en el escáner. |
 | `ui/theme/Color.kt` | Paleta institucional. | 🟡 | Cambios de marca. |
 | `ui/theme/Theme.kt` | Tema Material 3 claro/oscuro y `LocalDarkTheme`. | 🟡 | Cambios de tema. |
@@ -110,6 +112,8 @@
 | `app/src/test/.../UbicacionEventoTest.kt` | 22 casos de parseo de enlaces/coordenadas y reglas de precisión. | 🟢 | Si cambia `UbicacionEvento.kt`. |
 | `app/src/test/.../UbicacionesChileTest.kt` | 4 casos del catálogo de regiones y comunas. | 🟢 | Si cambia `UbicacionesChile.kt`. |
 | `app/src/test/.../ExampleUnitTest.kt` | Prueba de sanidad. | 🔴 | No aporta; se puede eliminar. |
+| `app/src/test/.../FakeSyncPassRepository.kt` | Doble de prueba del repositorio. | 🟢 | Nuevos métodos del contrato o datos de prueba. |
+| `app/src/test/.../AdminViewModelTest.kt` | Prueba de `AdminViewModel` con repositorio falso. | 🟢 | Cambios en la carga de usuarios/roles del panel admin. |
 
 Comandos:
 

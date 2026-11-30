@@ -13,6 +13,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -43,6 +44,8 @@ class BeneficiarioViewModel @Inject constructor(
     val state: StateFlow<BeneficiarioUiState> = _state.asStateFlow()
 
     private var loadedEmail: String? = null
+    private var eventosJob: Job? = null
+    private var inscripcionesJob: Job? = null
 
     fun load(session: UserSession) {
         if (loadedEmail == session.email) return
@@ -72,6 +75,28 @@ class BeneficiarioViewModel @Inject constructor(
                         null
                     },
                 )
+            }
+            if (usuario != null) {
+                observarEventos(usuario)
+                observarInscripciones(usuario.idUsuario)
+            }
+        }
+    }
+
+    private fun observarEventos(usuario: Usuario) {
+        eventosJob?.cancel()
+        eventosJob = viewModelScope.launch {
+            repository.observarEventos(usuario).collect { eventos ->
+                _state.update { it.copy(eventos = eventos) }
+            }
+        }
+    }
+
+    private fun observarInscripciones(idUsuario: Int) {
+        inscripcionesJob?.cancel()
+        inscripcionesJob = viewModelScope.launch {
+            repository.observarInscripciones(idUsuario).collect { inscripciones ->
+                _state.update { it.copy(inscripciones = inscripciones) }
             }
         }
     }

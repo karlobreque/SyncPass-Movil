@@ -11,6 +11,7 @@ import cl.kcorp.syncpass.data.model.Proyecto
 import cl.kcorp.syncpass.data.model.Rol
 import cl.kcorp.syncpass.data.model.Usuario
 import cl.kcorp.syncpass.data.model.UsuarioItem
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Contrato de datos de SyncPass.
@@ -58,11 +59,17 @@ interface SyncPassRepository {
 
     suspend fun getProyectosVisiblesPara(usuario: Usuario): List<Proyecto>
 
+    fun observarProyectos(usuario: Usuario): Flow<List<Proyecto>>
+
     suspend fun getProyectos(): List<Proyecto>
 
     suspend fun getProyectosByCoordinador(idUsuario: Int): List<Proyecto>
 
     suspend fun getEventosVisiblesPara(usuario: Usuario): List<Evento>
+
+    fun observarEventos(usuario: Usuario): Flow<List<Evento>>
+
+    fun observarEventosByProyecto(idProyecto: Int): Flow<List<Evento>>
 
     suspend fun createProyecto(
         idCoordinador: Int,
@@ -147,11 +154,15 @@ interface SyncPassRepository {
 
     suspend fun getInscripciones(idUsuario: Int): List<Inscripcion>
 
+    fun observarInscripciones(idUsuario: Int): Flow<List<Inscripcion>>
+
     suspend fun inscribirse(idUsuario: Int, idEvento: Int): Inscripcion?
 
     suspend fun desinscribirse(idUsuario: Int, idEvento: Int): Boolean
 
     suspend fun getInscritosByEvento(idEvento: Int): List<Inscrito>
+
+    fun observarInscritosByEvento(idEvento: Int): Flow<List<Inscrito>>
 
     suspend fun registrarAsistencia(
         idInscripcion: Int,

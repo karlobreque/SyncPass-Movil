@@ -1,7 +1,7 @@
 # Registro de trabajo
 
 > **Para qué sirve:** tener en un solo lugar qué se hizo, cuándo, en qué archivos y cómo se verificó. Se lee la sesión más reciente y no hace falta buscar en todo el proyecto.
-> **Última actualización:** 2026-11-30 (versión `v3` con Hilt y repositorio inyectable).
+> **Última actualización:** 2026-11-30 (versión `v3.1` con Flow, Retrofit y tests de ViewModel).
 > **Regla:** cada sesión agrega una entrada al inicio. No se reescribe el historial. El detalle normativo vive en `CAMBIOS.md`; las métricas completas viven en `AVANCES.md`.
 
 ---
@@ -13,6 +13,57 @@
 3. Si necesitas el detalle completo, abre el documento enlazado.
 4. Para continuar el trabajo, revisa **Pendientes**.
 5. Antes de tocar un archivo, confirma en `MAP.md` si es de trabajo o si no debe modificarse.
+
+---
+
+## Sesión 2026-11-30 — versión `v3.1` (`1.8.1`): Flow, Retrofit y tests de ViewModel
+
+### Objetivo
+
+Aplicar sobre una rama nueva (`v3.1`) los puntos que faltaban del proyecto de referencia: consultas `Flow`, capa remota separada, Retrofit tipado y pruebas de ViewModel con repositorio falso. `v3`, `v2.0` y `master` no se tocan.
+
+### Cambios realizados
+
+#### 1. Room con `Flow`
+
+- `SyncPassDao` agrega consultas `Flow` para proyectos, responsables, eventos, inscripciones e inscritos.
+- `SyncPassRepository` expone `observarProyectos`, `observarEventos`, `observarEventosByProyecto`, `observarInscripciones` y `observarInscritosByEvento`.
+- Docente, Beneficiario y Voluntario observan los flujos y cancelan la colección anterior al cambiar de proyecto/evento.
+
+#### 2. Retrofit y capa remota
+
+- `SupabaseApi` declara las operaciones PostgREST con Retrofit y `@Url`.
+- `SupabaseClient` usa `SupabaseApi` y centraliza el manejo de errores.
+- `SupabaseDataSource` + `DefaultSupabaseDataSource` separan la red del repositorio.
+- `NetworkModule` agrega el interceptor de `apikey`/`Authorization` y construye Retrofit.
+- `RepositoryModule` vincula la capa remota.
+
+#### 3. Pruebas de ViewModel
+
+- `FakeSyncPassRepository` implementa el contrato con datos vacíos configurables.
+- `AdminViewModelTest` verifica la carga de usuarios y roles con `Dispatchers.Main` de prueba.
+- Se agrega `kotlinx-coroutines-test` 1.10.2.
+
+#### 4. Versión
+
+- `versionName = "1.8.1"` y `versionCode = 5`.
+- Rama `v3.1` separada de `v3`.
+
+### Verificación
+
+| Prueba | Resultado |
+| --- | --- |
+| `./gradlew :app:compileDebugKotlin --offline` | ✅ Sin errores |
+| `./gradlew :app:testDebugUnitTest --offline` | ✅ 73 pruebas, 0 fallos |
+| `./gradlew :app:jacocoDebugUnitTestReport --offline` | ✅ 82,6% instrucciones · 78,6% ramas · 94,1% líneas |
+| `./gradlew :app:assembleDebug --offline` | ✅ APK `1.8.1` |
+
+### Pendientes
+
+- [ ] Verificar en emulador los flujos de Docente, Beneficiario y Voluntario.
+- [ ] Probar Retrofit contra Supabase cuando haya credenciales.
+- [ ] Ampliar las pruebas de ViewModel a los otros paneles.
+- [ ] Mergear `v3.1` a `v3` solo después de la validación.
 
 ---
 

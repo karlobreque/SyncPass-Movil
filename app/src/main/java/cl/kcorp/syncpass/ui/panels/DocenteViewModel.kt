@@ -17,6 +17,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -47,6 +48,8 @@ class DocenteViewModel @Inject constructor(
 
     private var loadedEmail: String? = null
     private var creador: String = ""
+    private var proyectosJob: Job? = null
+    private var eventosJob: Job? = null
 
     fun load(session: UserSession) {
         if (loadedEmail == session.email) return
@@ -115,7 +118,29 @@ class DocenteViewModel @Inject constructor(
                     )
                 }
             }
+            if (usuario != null) startProyectosFlow(usuario)
             _state.update { it.copy(loading = false) }
+        }
+    }
+
+    private fun startProyectosFlow(usuario: Usuario) {
+        proyectosJob?.cancel()
+        proyectosJob = viewModelScope.launch {
+            repository.observarProyectos(usuario).collect { proyectos ->
+                val anterior = _state.value.selectedProyectoId
+                val selected = anterior
+                    ?.takeIf { id -> proyectos.any { it.idProyecto == id } }
+                    ?: proyectos.firstOrNull()?.idProyecto
+                _state.update {
+                    it.copy(
+                        proyectos = proyectos,
+                        selectedProyectoId = selected,
+                    )
+                }
+                if (selected != null && selected != anterior) {
+                    loadEventosInternal(selected)
+                }
+            }
         }
     }
 
@@ -406,6 +431,26 @@ class DocenteViewModel @Inject constructor(
                 metricas = metricas,
                 eventosPorProyecto = it.eventosPorProyecto + (idProyecto to eventos.size),
             )
+        }
+        startEventosFlow(idProyecto)
+    }
+
+    private fun startEventosFlow(idProyecto: Int) {
+        eventosJob?.cancel()
+        eventosJob = viewModelScope.launch {
+            repository.observarEventosByProyecto(idProyecto).collect { eventos ->
+                val metricas = eventos.associate { evento ->
+                    evento.idEvento to repository.getMetricasEvento(evento.idEvento)
+                }
+                _state.update {
+                    it.copy(
+                        eventos = eventos,
+                        eventosLoading = false,
+                        metricas = metricas,
+                        eventosPorProyecto = it.eventosPorProyecto + (idProyecto to eventos.size),
+                    )
+                }
+            }
         }
     }
 }

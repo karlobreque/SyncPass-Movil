@@ -4,12 +4,8 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
+import retrofit2.Response
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,18 +16,15 @@ class SupabaseException(
 ) : Exception(message)
 
 /**
- * Cliente mínimo de PostgREST/Supabase usando la anon key, equivalente al
- * cliente `@supabase/supabase-js` que usa la versión web.
+ * Cliente PostgREST/Supabase sobre Retrofit.
  *
- * El `OkHttpClient` se inyecta desde `NetworkModule`, de modo que la
- * configuración de red (timeouts, logging) queda en un solo lugar.
+ * Las consultas de PostgREST son dinámicas, por eso `SupabaseApi` recibe la
+ * URL completa. La autenticación y los timeouts viven en `NetworkModule`.
  */
 @Singleton
 class SupabaseClient @Inject constructor(
-    private val http: OkHttpClient,
+    private val api: SupabaseApi,
 ) {
-
-    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
     private fun baseUrl(): String {
         if (!SupabaseConfig.isConfigured) {
@@ -39,49 +32,49 @@ class SupabaseClient @Inject constructor(
                 "Supabase no está configurado. Agrega SUPABASE_URL y SUPABASE_ANON_KEY en local.properties.",
             )
         }
-        return SupabaseConfig.url
+        return SupabaseConfig.url.trimEnd('/')
     }
 
-    private fun requestBuilder(url: String): Request.Builder =
-        Request.Builder()
-            .url(url)
-            .header("apikey", SupabaseConfig.anonKey)
-            .header("Authorization", "Bearer ${SupabaseConfig.anonKey}")
-            .header("Accept", "application/json")
+    private fun url(table: String, query: String): String {
+        val suffix = if (query.isBlank()) "" else "?$query"
+        return "${baseUrl()}/rest/v1/$table$suffix"
+    }
 
-    private fun execute(request: Request): JsonArray {
-        http.newCall(request).execute().use { response ->
-            val text = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                val parsed = runCatching { JsonParser.parseString(text).asJsonObject }.getOrNull()
-                val code = parsed?.get("code")?.takeIf { !it.isJsonNull }?.asString
-                val message = parsed?.get("message")?.takeIf { !it.isJsonNull }?.asString
-                    ?: parsed?.get("hint")?.takeIf { !it.isJsonNull }?.asString
-                    ?: "HTTP ${response.code}"
-                throw SupabaseException(response.code, code, message)
-            }
-            if (text.isBlank()) return JsonArray()
-            return runCatching { JsonParser.parseString(text).asJsonArray }.getOrElse { JsonArray() }
+    private fun handle(response: Response<List<JsonElement>>): JsonArray {
+        if (!response.isSuccessful) {
+            throw error(response.code(), response.errorBody()?.string().orEmpty())
+        }
+        return JsonArray().apply {
+            response.body().orEmpty().forEach { add(it) }
         }
     }
 
-    suspend fun select(table: String, query: String = ""): JsonArray = withContext(Dispatchers.IO) {
-        val suffix = if (query.isBlank()) "" else "?$query"
-        execute(requestBuilder("${baseUrl()}/rest/v1/$table$suffix").get().build())
+    private fun handleDelete(response: Response<ResponseBody>) {
+        if (!response.isSuccessful) {
+            throw error(response.code(), response.errorBody()?.string().orEmpty())
+        }
     }
+
+    private fun error(status: Int, text: String): SupabaseException {
+        val parsed = runCatching { JsonParser.parseString(text).asJsonObject }.getOrNull()
+        val code = parsed?.get("code")?.takeIf { !it.isJsonNull }?.asString
+        val message = parsed?.get("message")?.takeIf { !it.isJsonNull }?.asString
+            ?: parsed?.get("hint")?.takeIf { !it.isJsonNull }?.asString
+            ?: "HTTP $status"
+        return SupabaseException(status, code, message)
+    }
+
+    suspend fun select(table: String, query: String = ""): JsonArray =
+        handle(api.select(url(table, query)))
 
     suspend fun insert(
         table: String,
         body: JsonElement,
         onConflict: String? = null,
         prefer: String = "return=representation",
-    ): JsonArray = withContext(Dispatchers.IO) {
-        val suffix = if (onConflict.isNullOrBlank()) "" else "?on_conflict=$onConflict"
-        val request = requestBuilder("${baseUrl()}/rest/v1/$table$suffix")
-            .header("Prefer", prefer)
-            .post(body.toString().toRequestBody(jsonMediaType))
-            .build()
-        execute(request)
+    ): JsonArray {
+        val query = if (onConflict.isNullOrBlank()) "" else "on_conflict=$onConflict"
+        return handle(api.insert(url(table, query), body, prefer))
     }
 
     suspend fun upsert(table: String, body: JsonElement, onConflict: String): JsonArray =
@@ -92,18 +85,10 @@ class SupabaseClient @Inject constructor(
             prefer = "resolution=merge-duplicates,return=representation",
         )
 
-    suspend fun update(table: String, query: String, body: JsonObject): JsonArray = withContext(Dispatchers.IO) {
-        val suffix = if (query.isBlank()) "" else "?$query"
-        val request = requestBuilder("${baseUrl()}/rest/v1/$table$suffix")
-            .header("Prefer", "return=representation")
-            .patch(body.toString().toRequestBody(jsonMediaType))
-            .build()
-        execute(request)
-    }
+    suspend fun update(table: String, query: String, body: JsonObject): JsonArray =
+        handle(api.update(url(table, query), body))
 
-    suspend fun delete(table: String, query: String) = withContext(Dispatchers.IO) {
-        val suffix = if (query.isBlank()) "" else "?$query"
-        execute(requestBuilder("${baseUrl()}/rest/v1/$table$suffix").delete().build())
-        Unit
+    suspend fun delete(table: String, query: String) {
+        handleDelete(api.delete(url(table, query)))
     }
 }

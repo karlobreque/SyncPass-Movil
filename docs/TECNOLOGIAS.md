@@ -13,8 +13,10 @@
 | Concurrencia | Kotlin Coroutines + StateFlow | 1.10.2 | Asincronía y estado reactivo. |
 | Persistencia | Room | 2.8.5 | Base local offline-first. |
 | KSP | KSP | 2.3.12 | Generación de código de Room y Hilt. |
-| Red | OkHttp | 4.12.0 | Cliente HTTP hacia Supabase/PostgREST. |
+| Red | OkHttp | 4.12.0 | Transporte HTTP base. |
+| Red (API) | Retrofit + Gson Converter | 2.9.0 | Interfaz tipada para PostgREST con `@Url`. |
 | Red (logging) | OkHttp Logging Interceptor | 4.12.0 | Trazas HTTP solo en debug. |
+| Reactividad | Room `Flow` | 2.8.5 | Listas que se actualizan al cambiar la caché local. |
 | Navegación | Navigation Compose | 2.8.5 | Dependencia de `hiltViewModel()` y navegación futura. |
 | JSON | Gson | 2.11.0 | Serialización/deserialización. |
 | Backend actual | Supabase PostgREST | — | API REST sobre PostgreSQL. |
@@ -25,6 +27,7 @@
 | Background | WorkManager | 2.10.5 | Sincronización periódica. |
 | Navegación por sesión | Activity Compose + ViewModel | 1.13.0 / 2.11.0 | Contenedor y ciclo de vida. |
 | Testing | JUnit 4 | 4.13.2 | Pruebas unitarias JVM. |
+| Testing (corrutinas) | kotlinx-coroutines-test | 1.10.2 | `Dispatchers.Main` y `runTest` para ViewModels. |
 | Cobertura | JaCoCo | 0.8.13 | Reporte de cobertura. |
 | SDK Android | compile/target/min | 37 / 37 / 24 | Compatibilidad Android 7.0+. |
 | JDK de compilación | JDK | 27 (target Java 11) | Toolchain local. |

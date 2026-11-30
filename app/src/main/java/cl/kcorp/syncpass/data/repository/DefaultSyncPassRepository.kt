@@ -37,7 +37,7 @@ import cl.kcorp.syncpass.data.model.TipoEntidadResponsable
 import cl.kcorp.syncpass.data.model.Usuario
 import cl.kcorp.syncpass.data.model.UsuarioItem
 import cl.kcorp.syncpass.data.model.calcularCambiosResponsables
-import cl.kcorp.syncpass.data.remote.SupabaseClient
+import cl.kcorp.syncpass.data.remote.SupabaseDataSource
 import cl.kcorp.syncpass.data.remote.SupabaseConfig
 import cl.kcorp.syncpass.data.remote.SupabaseException
 import cl.kcorp.syncpass.data.sync.SyncScheduler
@@ -49,6 +49,9 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
@@ -65,7 +68,7 @@ import javax.inject.Singleton
 class DefaultSyncPassRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val db: SyncPassDatabase,
-    private val supabase: SupabaseClient,
+    private val remote: SupabaseDataSource,
 ) : SyncPassRepository {
 
     private val gson: Gson = GsonBuilder()
@@ -339,7 +342,7 @@ class DefaultSyncPassRepository @Inject constructor(
         }
 
         val remote = runCatching {
-            val found = supabase.select("usuario", "select=*&correo=eq.${enc(email)}")
+            val found = remote.select("usuario", "select=*&correo=eq.${enc(email)}")
             val existing = found.firstOrNull()?.let { gson.fromJson(it, Usuario::class.java) }
             if (existing != null) {
                 cacheUsuario(existing, role.label)
@@ -353,7 +356,7 @@ class DefaultSyncPassRepository @Inject constructor(
                 Role.BENEFICIARIO -> "Beneficiario"
                 Role.DESCONOCIDO -> "Beneficiario"
             }
-            val rol = supabase.select("rol", "select=id_rol&nombre=eq.${enc(bdRoleName)}")
+            val rol = remote.select("rol", "select=id_rol&nombre=eq.${enc(bdRoleName)}")
                 .firstOrNull()
                 ?.asJsonObject
                 ?.get("id_rol")
@@ -368,7 +371,7 @@ class DefaultSyncPassRepository @Inject constructor(
                 addProperty("estado", "ACTIVO")
             }
             val created = retryWithoutUnknownColumns(body) {
-                supabase.insert("usuario", body)
+                remote.insert("usuario", body)
             }
             created.firstOrNull()
                 ?.let { gson.fromJson(it, Usuario::class.java) }
@@ -446,7 +449,7 @@ class DefaultSyncPassRepository @Inject constructor(
         if (!SupabaseConfig.isConfigured || !isOnline()) return cached
 
         return runCatching {
-            val data = supabase.select(
+            val data = remote.select(
                 "usuario",
                 "select=id_usuario,nombre_usuario,nombre_mostrar,correo,id_rol,estado,rol:rol(nombre)&order=nombre_mostrar.asc",
             )
@@ -481,7 +484,7 @@ class DefaultSyncPassRepository @Inject constructor(
         )
         if (!isRemoteAvailable()) return local
         return runCatching {
-            val data = supabase.select("rol", "select=id_rol,nombre,descripcion&order=id_rol.asc")
+            val data = remote.select("rol", "select=id_rol,nombre,descripcion&order=id_rol.asc")
             parseList(data, Rol::class.java)
         }.getOrElse { local }
     }
@@ -561,7 +564,7 @@ class DefaultSyncPassRepository @Inject constructor(
                 addProperty("estado", estado)
             }
             val created = retryWithoutUnknownColumns(body) {
-                supabase.insert("usuario", body)
+                remote.insert("usuario", body)
             }.firstOrNull()?.let { gson.fromJson(it, Usuario::class.java) }
             if (created != null) {
                 cacheUsuario(created, rolNombre)
@@ -604,7 +607,7 @@ class DefaultSyncPassRepository @Inject constructor(
                 addProperty("estado", estado)
             }
             val updated = retryWithoutUnknownColumns(body) {
-                supabase.update("usuario", "id_usuario=eq.$idUsuario", body)
+                remote.update("usuario", "id_usuario=eq.$idUsuario", body)
             }.firstOrNull()?.let { gson.fromJson(it, Usuario::class.java) }
             if (updated != null) {
                 cacheUsuario(updated, rolNombre)
@@ -622,7 +625,7 @@ class DefaultSyncPassRepository @Inject constructor(
             return true
         }
         return runCatching {
-            supabase.delete("usuario", "id_usuario=eq.$idUsuario")
+            remote.delete("usuario", "id_usuario=eq.$idUsuario")
             dao.deleteResponsablesByUsuario(idUsuario)
             dao.deleteUsuario(idUsuario)
             true
@@ -648,12 +651,35 @@ class DefaultSyncPassRepository @Inject constructor(
             getProyectosByCoordinador(usuario.idUsuario)
         }
 
+    override fun observarProyectos(usuario: Usuario): Flow<List<Proyecto>> {
+        val proyectos = if (usuario.idRol == roleId(Role.ADMINISTRADOR)) {
+            dao.proyectosFlow()
+        } else {
+            dao.proyectosVisiblesParaDocenteFlow(usuario.idUsuario)
+        }
+        return proyectos.combine(dao.responsablesPorProyectoFlow()) { rows, responsables ->
+            val porProyecto = responsables.groupBy { it.idProyecto }
+            rows.map { entity ->
+                val proyecto = entity.toModel()
+                val filas = porProyecto[proyecto.idProyecto].orEmpty()
+                proyecto.copy(
+                    docentes = filas
+                        .filter { it.rol == RolResponsable.DOCENTE }
+                        .map { DocenteRef(it.idUsuario, it.nombre, it.correo, it.rol) },
+                    voluntarios = filas
+                        .filter { it.rol == RolResponsable.VOLUNTARIO }
+                        .map { DocenteRef(it.idUsuario, it.nombre, it.correo, it.rol) },
+                )
+            }
+        }
+    }
+
     override suspend fun getProyectos(): List<Proyecto> {
         val cached = dao.proyectos()?.map { it.toModel() } ?: emptyList()
         if (!isRemoteAvailable()) return withResponsables(cached)
 
         return runCatching {
-            val data = supabase.select(
+            val data = remote.select(
                 "proyecto",
                 "select=*&order=fecha_inicio.desc",
             )
@@ -670,7 +696,7 @@ class DefaultSyncPassRepository @Inject constructor(
         }
 
         return runCatching {
-            val data = supabase.select(
+            val data = remote.select(
                 "proyecto",
                 "select=*&id_coordinador=eq.$idUsuario&order=fecha_inicio.desc",
             )
@@ -701,6 +727,49 @@ class DefaultSyncPassRepository @Inject constructor(
             evento.responsables.any { it.idDocente == usuario.idUsuario }
         }
     }
+
+    override fun observarEventos(usuario: Usuario): Flow<List<Evento>> {
+        val eventos = when {
+            usuario.idRol == roleId(Role.ADMINISTRADOR) -> dao.eventosFlow()
+            usuario.idRol == roleId(Role.VOLUNTARIO) ->
+                dao.eventosVisiblesParaVoluntarioFlow(usuario.idUsuario)
+
+            usuario.idRol == roleId(Role.DOCENTE) ->
+                dao.eventosFlow().combine(
+                    dao.proyectosVisiblesParaDocenteFlow(usuario.idUsuario),
+                ) { eventosDocente, proyectos ->
+                    val ids = proyectos.map { it.idProyecto }.toSet()
+                    eventosDocente.filter { it.idProyecto in ids }
+                }
+
+            else -> dao.eventosFlow()
+        }
+        return eventos.combine(dao.responsablesPorEventoFlow()) { rows, responsables ->
+            val porEvento = responsables.groupBy { it.idEvento }
+            rows.map { entity ->
+                val evento = entity.toModel()
+                evento.copy(
+                    responsables = porEvento[evento.idEvento].orEmpty().map { fila ->
+                        DocenteRef(fila.idUsuario, fila.nombre, fila.correo, fila.rol)
+                    },
+                )
+            }
+        }
+    }
+
+    override fun observarEventosByProyecto(idProyecto: Int): Flow<List<Evento>> =
+        dao.eventosByProyectoFlow(idProyecto)
+            .combine(dao.responsablesPorEventoFlow()) { rows, responsables ->
+                val porEvento = responsables.groupBy { it.idEvento }
+                rows.map { entity ->
+                    val evento = entity.toModel()
+                    evento.copy(
+                        responsables = porEvento[evento.idEvento].orEmpty().map { fila ->
+                            DocenteRef(fila.idUsuario, fila.nombre, fila.correo, fila.rol)
+                        },
+                    )
+                }
+            }
 
     override suspend fun createProyecto(
         idCoordinador: Int,
@@ -761,7 +830,7 @@ class DefaultSyncPassRepository @Inject constructor(
                 addProperty("creado_en", creadoEn)
             }
             val creado = retryWithoutUnknownColumns(body) {
-                supabase.insert("proyecto", body)
+                remote.insert("proyecto", body)
             }.firstOrNull()
                 ?.let { gson.fromJson(it, Proyecto::class.java) }
                 ?.copy(
@@ -840,7 +909,7 @@ class DefaultSyncPassRepository @Inject constructor(
                 docentesIds.firstOrNull()?.let { addProperty("id_coordinador", it) }
             }
             val actualizado = retryWithoutUnknownColumns(body) {
-                supabase.update("proyecto", "id_proyecto=eq.$idProyecto", body)
+                remote.update("proyecto", "id_proyecto=eq.$idProyecto", body)
             }.firstOrNull()
                 ?.let { gson.fromJson(it, Proyecto::class.java) }
                 ?.copy(docentes = docentes, voluntarios = voluntarios)
@@ -873,8 +942,8 @@ class DefaultSyncPassRepository @Inject constructor(
             return true
         }
         return runCatching {
-            supabase.delete("evento", "id_proyecto=eq.$idProyecto")
-            supabase.delete("proyecto", "id_proyecto=eq.$idProyecto")
+            remote.delete("evento", "id_proyecto=eq.$idProyecto")
+            remote.delete("proyecto", "id_proyecto=eq.$idProyecto")
             limpiarLocal()
             true
         }.getOrElse { false }
@@ -889,7 +958,7 @@ class DefaultSyncPassRepository @Inject constructor(
         if (!SupabaseConfig.isConfigured || !isOnline()) return withResponsablesEventos(cached)
 
         return runCatching {
-            val data = supabase.select(
+            val data = remote.select(
                 "evento",
                 "select=*,proyecto:proyecto(titulo)&order=fecha_inicio.asc",
             )
@@ -904,7 +973,7 @@ class DefaultSyncPassRepository @Inject constructor(
         if (!SupabaseConfig.isConfigured || !isOnline()) return withResponsablesEventos(cached)
 
         return runCatching {
-            val data = supabase.select(
+            val data = remote.select(
                 "evento",
                 "select=*&id_proyecto=eq.$idProyecto&order=fecha_inicio.asc",
             )
@@ -1003,7 +1072,7 @@ class DefaultSyncPassRepository @Inject constructor(
                 addProperty("creado_en", creadoEn)
             }
             val creado = retryWithoutUnknownColumns(body) {
-                supabase.insert("evento", body)
+                remote.insert("evento", body)
             }.firstOrNull()
                 ?.let { gson.fromJson(it, Evento::class.java) }
                 ?.let { evento ->
@@ -1107,7 +1176,7 @@ class DefaultSyncPassRepository @Inject constructor(
                 addProperty("estado", estado)
             }
             val actualizado = retryWithoutUnknownColumns(body) {
-                supabase.update("evento", "id_evento=eq.$idEvento", body)
+                remote.update("evento", "id_evento=eq.$idEvento", body)
             }.firstOrNull()
                 ?.let { gson.fromJson(it, Evento::class.java) }
                 ?.copy(responsables = responsables)
@@ -1167,7 +1236,7 @@ class DefaultSyncPassRepository @Inject constructor(
                 if (longitud == null) add("longitud", JsonNull.INSTANCE) else addProperty("longitud", longitud)
                 addProperty("radio_validacion_metros", radio)
             }
-            supabase.update("evento", "id_evento=eq.$idEvento", body)
+            remote.update("evento", "id_evento=eq.$idEvento", body)
             true
         }.getOrElse {
             // La operación ya quedó guardada en Room; se mantiene el modo
@@ -1187,7 +1256,7 @@ class DefaultSyncPassRepository @Inject constructor(
             return true
         }
         return runCatching {
-            supabase.delete("evento", "id_evento=eq.$idEvento")
+            remote.delete("evento", "id_evento=eq.$idEvento")
             limpiarLocal()
             true
         }.getOrElse { false }
@@ -1202,7 +1271,7 @@ class DefaultSyncPassRepository @Inject constructor(
         if (!SupabaseConfig.isConfigured || !isOnline()) return cached
 
         return runCatching {
-            val data = supabase.select(
+            val data = remote.select(
                 "inscripcion",
                 "select=*,asistencia:asistencia(*),encuesta:encuesta(calificacion,utilidad,comentarios)&id_usuario=eq.$idUsuario",
             )
@@ -1211,6 +1280,11 @@ class DefaultSyncPassRepository @Inject constructor(
             items
         }.getOrElse { cached }
     }
+
+    override fun observarInscripciones(idUsuario: Int): Flow<List<Inscripcion>> =
+        dao.inscripcionesByUsuarioFlow(idUsuario).map { rows ->
+            rows.map { it.toModel() }
+        }
 
     private fun parseInscripcion(obj: JsonObject): Inscripcion? {
         val id = obj.get("id_inscripcion")?.takeIf { !it.isJsonNull }?.asInt ?: return null
@@ -1263,7 +1337,7 @@ class DefaultSyncPassRepository @Inject constructor(
                 addProperty("estado", "INSCRITO")
             }
             retryWithoutUnknownColumns(body) {
-                supabase.upsert("inscripcion", body, "id_usuario,id_evento")
+                remote.upsert("inscripcion", body, "id_usuario,id_evento")
             }.firstOrNull()?.asJsonObject?.let { parseInscripcion(it) }
                 ?.also { cacheInscripcion(it) }
         }.getOrNull() ?: inscribirseLocal(idUsuario, idEvento)
@@ -1336,7 +1410,7 @@ class DefaultSyncPassRepository @Inject constructor(
         return runCatching {
             val body = JsonObject().apply { addProperty("estado", "CANCELADO") }
             retryWithoutUnknownColumns(body) {
-                supabase.update(
+                remote.update(
                     "inscripcion",
                     "id_usuario=eq.$idUsuario&id_evento=eq.$idEvento",
                     body,
@@ -1352,7 +1426,7 @@ class DefaultSyncPassRepository @Inject constructor(
         if (!SupabaseConfig.isConfigured || !isOnline()) return cached
 
         return runCatching {
-            val data = supabase.select(
+            val data = remote.select(
                 "inscripcion",
                 "select=id_inscripcion,id_usuario,estado,usuario:usuario(nombre_mostrar,correo),asistencia:asistencia(*)&id_evento=eq.$idEvento",
             )
@@ -1389,6 +1463,11 @@ class DefaultSyncPassRepository @Inject constructor(
             items
         }.getOrElse { cached }
     }
+
+    override fun observarInscritosByEvento(idEvento: Int): Flow<List<Inscrito>> =
+        dao.inscritosByEventoFlow(idEvento).map { rows ->
+            rows.map { it.toModel() }
+        }
 
     // ---------------------------------------------------------------------
     // Asistencia y encuestas
@@ -1478,7 +1557,7 @@ class DefaultSyncPassRepository @Inject constructor(
             }
         }
         retryWithoutUnknownColumns(body) {
-            supabase.insert("asistencia", body)
+            remote.insert("asistencia", body)
         }
         Unit
     }.recoverCatching { error ->
@@ -1571,7 +1650,7 @@ class DefaultSyncPassRepository @Inject constructor(
             addProperty("identificador_operacion", identificador)
         }
         retryWithoutUnknownColumns(body) {
-            supabase.upsert("encuesta", body, "id_inscripcion")
+            remote.upsert("encuesta", body, "id_inscripcion")
         }
         Unit
     }
@@ -1670,7 +1749,7 @@ class DefaultSyncPassRepository @Inject constructor(
     override suspend fun getMetricasEvento(idEvento: Int): MetricasEvento {
         if (!SupabaseConfig.isConfigured || !isOnline()) return metricasLocales(idEvento)
         return runCatching {
-            val inscripciones = supabase.select(
+            val inscripciones = remote.select(
                 "inscripcion",
                 "select=id_inscripcion&id_evento=eq.$idEvento",
             )
@@ -1687,14 +1766,14 @@ class DefaultSyncPassRepository @Inject constructor(
                 val inFilter = ids.joinToString(",")
                 // Se cuentan tanto las asistencias validadas por GPS como las
                 // registradas sin validación (eventos sin coordenadas).
-                val asistencias = supabase.select(
+                val asistencias = remote.select(
                     "asistencia",
                     "select=id_asistencia&id_inscripcion=in.($inFilter)" +
                         "&estado_validacion=in.(VALIDADA,SIN_VALIDACION)",
                 )
                 totalAsistencias = asistencias.size()
 
-                val encuestas = supabase.select(
+                val encuestas = remote.select(
                     "encuesta",
                     "select=calificacion,comentarios&id_inscripcion=in.($inFilter)",
                 )

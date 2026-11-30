@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SyncPassDao {
@@ -25,8 +26,20 @@ interface SyncPassDao {
     )
     suspend fun proyectosVisiblesParaDocente(idUsuario: Int): List<ProyectoEntity>
 
+    @Query(
+        "SELECT DISTINCT p.* FROM proyecto_cache p " +
+            "LEFT JOIN responsable_cache r ON r.tipoEntidad = 'PROYECTO' " +
+            "AND r.idEntidad = p.idProyecto AND r.rol = 'DOCENTE' " +
+            "WHERE p.idCoordinador = :idUsuario OR r.idUsuario = :idUsuario " +
+            "ORDER BY p.fechaInicio DESC",
+    )
+    fun proyectosVisiblesParaDocenteFlow(idUsuario: Int): Flow<List<ProyectoEntity>>
+
     @Query("SELECT * FROM proyecto_cache ORDER BY fechaInicio DESC")
     suspend fun proyectos(): List<ProyectoEntity>
+
+    @Query("SELECT * FROM proyecto_cache ORDER BY fechaInicio DESC")
+    fun proyectosFlow(): Flow<List<ProyectoEntity>>
 
     @Query("SELECT * FROM proyecto_cache WHERE idProyecto = :idProyecto LIMIT 1")
     suspend fun proyectoById(idProyecto: Int): ProyectoEntity?
@@ -77,12 +90,28 @@ interface SyncPassDao {
     suspend fun responsablesPorProyecto(): List<ResponsableProyectoJoin>
 
     @Query(
+        "SELECT r.idEntidad AS idProyecto, u.idUsuario AS idUsuario, " +
+            "u.nombreMostrar AS nombre, u.correo AS correo, r.rol AS rol " +
+            "FROM responsable_cache r INNER JOIN usuario_cache u ON u.idUsuario = r.idUsuario " +
+            "WHERE r.tipoEntidad = 'PROYECTO' ORDER BY u.nombreMostrar ASC",
+    )
+    fun responsablesPorProyectoFlow(): Flow<List<ResponsableProyectoJoin>>
+
+    @Query(
         "SELECT r.idEntidad AS idEvento, u.idUsuario AS idUsuario, " +
             "u.nombreMostrar AS nombre, u.correo AS correo, r.rol AS rol " +
             "FROM responsable_cache r INNER JOIN usuario_cache u ON u.idUsuario = r.idUsuario " +
             "WHERE r.tipoEntidad = 'EVENTO' ORDER BY u.nombreMostrar ASC",
     )
     suspend fun responsablesPorEvento(): List<ResponsableEventoJoin>
+
+    @Query(
+        "SELECT r.idEntidad AS idEvento, u.idUsuario AS idUsuario, " +
+            "u.nombreMostrar AS nombre, u.correo AS correo, r.rol AS rol " +
+            "FROM responsable_cache r INNER JOIN usuario_cache u ON u.idUsuario = r.idUsuario " +
+            "WHERE r.tipoEntidad = 'EVENTO' ORDER BY u.nombreMostrar ASC",
+    )
+    fun responsablesPorEventoFlow(): Flow<List<ResponsableEventoJoin>>
 
     @Insert
     suspend fun insertHistorialResponsable(item: ResponsableHistorialEntity): Long
@@ -112,6 +141,9 @@ interface SyncPassDao {
     @Query("SELECT * FROM evento_cache ORDER BY fechaInicio ASC")
     suspend fun eventos(): List<EventoEntity>
 
+    @Query("SELECT * FROM evento_cache ORDER BY fechaInicio ASC")
+    fun eventosFlow(): Flow<List<EventoEntity>>
+
     /** Eventos donde el voluntario está asignado explícitamente. */
     @Query(
         "SELECT DISTINCT e.* FROM evento_cache e " +
@@ -122,8 +154,20 @@ interface SyncPassDao {
     )
     suspend fun eventosVisiblesParaVoluntario(idUsuario: Int): List<EventoEntity>
 
+    @Query(
+        "SELECT DISTINCT e.* FROM evento_cache e " +
+            "INNER JOIN responsable_cache r ON r.tipoEntidad = 'EVENTO' " +
+            "AND r.idEntidad = e.idEvento " +
+            "WHERE r.idUsuario = :idUsuario AND r.rol = 'VOLUNTARIO' " +
+            "ORDER BY e.fechaInicio ASC",
+    )
+    fun eventosVisiblesParaVoluntarioFlow(idUsuario: Int): Flow<List<EventoEntity>>
+
     @Query("SELECT * FROM evento_cache WHERE idProyecto = :idProyecto ORDER BY fechaInicio ASC")
     suspend fun eventosByProyecto(idProyecto: Int): List<EventoEntity>
+
+    @Query("SELECT * FROM evento_cache WHERE idProyecto = :idProyecto ORDER BY fechaInicio ASC")
+    fun eventosByProyectoFlow(idProyecto: Int): Flow<List<EventoEntity>>
 
     @Query("SELECT MIN(idEvento) FROM evento_cache")
     suspend fun minEventoId(): Int?
@@ -145,6 +189,9 @@ interface SyncPassDao {
 
     @Query("SELECT * FROM inscripcion_cache WHERE idUsuario = :idUsuario")
     suspend fun inscripcionesByUsuario(idUsuario: Int): List<InscripcionEntity>
+
+    @Query("SELECT * FROM inscripcion_cache WHERE idUsuario = :idUsuario")
+    fun inscripcionesByUsuarioFlow(idUsuario: Int): Flow<List<InscripcionEntity>>
 
     @Query("SELECT * FROM inscripcion_cache WHERE idEvento = :idEvento")
     suspend fun inscripcionesByEvento(idEvento: Int): List<InscripcionEntity>
@@ -193,6 +240,9 @@ interface SyncPassDao {
 
     @Query("SELECT * FROM inscrito_cache WHERE idEvento = :idEvento")
     suspend fun inscritosByEvento(idEvento: Int): List<InscritoEntity>
+
+    @Query("SELECT * FROM inscrito_cache WHERE idEvento = :idEvento")
+    fun inscritosByEventoFlow(idEvento: Int): Flow<List<InscritoEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertInscritos(items: List<InscritoEntity>)

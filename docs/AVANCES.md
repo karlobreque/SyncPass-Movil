@@ -15,10 +15,10 @@ El proyecto pasó de un cliente Android que dependía por completo de Supabase a
 | --- | --- |
 | Compilación debug | Correcta (`:app:assembleDebug`) |
 | APK generado | `app/build/outputs/apk/debug/app-debug.apk` (~37 MB) |
-| Pruebas unitarias | 72 ejecutadas, 0 fallos, 0 errores |
-| Cobertura JaCoCo (dominio) | 82,4% instrucciones · 78,6% ramas · 93,7% líneas |
-| Código principal | 51 archivos Kotlin · 12.364 líneas |
-| Código de pruebas | 9 archivos Kotlin · 858 líneas |
+| Pruebas unitarias | 73 ejecutadas, 0 fallos, 0 errores |
+| Cobertura JaCoCo (dominio) | 82,6% instrucciones · 78,6% ramas · 94,1% líneas |
+| Código principal | 53 archivos Kotlin · 12.719 líneas |
+| Código de pruebas | 11 archivos Kotlin · 1.128 líneas |
 | Documentación | 14 documentos + presentación HTML interactiva |
 | Inyección de dependencias | Hilt 2.60.1 · `SyncPassApplication` · módulos Room/red/repositorio |
 | Web local (proyecto hermano) | Django 5.2 + Tailwind · `0.3.0` · 23 pruebas · SQLite |
@@ -214,6 +214,20 @@ Antes de intervenir se revisaron el código, el caso y la rúbrica `EVA3/prueba3
 
 **Resultado:** la app sigue operando igual, pero sin estado global, con el grafo de dependencias explícito y el repositorio listo para pruebas con dobles.
 
+### Iteración 14 — Flow, Retrofit y capa remota (2026-11-30)
+
+- `SyncPassDao` agrega consultas `Flow` para proyectos, responsables, eventos, inscripciones e inscritos.
+- `SyncPassRepository` expone `observarProyectos`, `observarEventos`, `observarEventosByProyecto`, `observarInscripciones` y `observarInscritosByEvento`.
+- Docente, Beneficiario y Voluntario observan esos flujos: los cambios en Room se reflejan sin recargar manualmente.
+- `SupabaseApi` implementa las operaciones PostgREST con Retrofit y `@Url` para consultas dinámicas.
+- `SupabaseClient` deja de usar OkHttp directo y pasa a consumir `SupabaseApi`.
+- `SupabaseDataSource` + `DefaultSupabaseDataSource` separan la capa remota del repositorio.
+- `NetworkModule` agrega el interceptor de autenticación y construye Retrofit.
+- Se agrega `FakeSyncPassRepository` y `AdminViewModelTest` con `kotlinx-coroutines-test`.
+- La app sube a `1.8.1` (`versionCode 5`).
+
+**Resultado:** la UI se actualiza sola al cambiar la caché local, la red queda detrás de una interfaz y los ViewModels se pueden probar sin Room ni Supabase.
+
 ---
 
 ## 4. Cambios implementados por bloque
@@ -333,6 +347,23 @@ Dataset de demostración:
 | `data/sync/SyncWorker.kt` | Entry point de Hilt para obtener el repositorio. |
 | `app/build.gradle.kts`, `gradle/libs.versions.toml` | Hilt 2.60.1, Hilt Navigation Compose 1.2.0, Navigation Compose 2.8.5 y Logging Interceptor. |
 
+### 4.10 Flow, Retrofit y pruebas de ViewModel (`1.8.1`)
+
+| Archivo | Cambio |
+| --- | --- |
+| `data/local/SyncPassDao.kt` | Consultas `Flow` para proyectos, responsables, eventos, inscripciones e inscritos. |
+| `domain/repository/SyncPassRepository.kt` | Métodos `observar...` para exponer flujos. |
+| `data/repository/DefaultSyncPassRepository.kt` | Implementación con `combine` de Room + responsables. |
+| `data/remote/SupabaseApi.kt` | Interfaz Retrofit para PostgREST con `@Url`. |
+| `data/remote/SupabaseClient.kt` | Cliente sobre Retrofit, con manejo de errores PostgREST. |
+| `data/remote/SupabaseDataSource.kt` | Interfaz remota + implementación inyectable. |
+| `di/NetworkModule.kt` | Interceptor de autenticación, Retrofit y `SupabaseApi`. |
+| `di/RepositoryModule.kt` | Binding de la capa remota. |
+| `ui/panels/DocenteViewModel.kt`, `BeneficiarioViewModel.kt`, `VoluntarioViewModel.kt` | Observan flujos y cancelan colecciones anteriores. |
+| `app/src/test/.../FakeSyncPassRepository.kt` | Doble de prueba del repositorio. |
+| `app/src/test/.../AdminViewModelTest.kt` | Prueba de ViewModel con `Dispatchers.Main` de prueba. |
+| `gradle/libs.versions.toml` | `kotlinx-coroutines-test` 1.10.2. |
+
 ---
 
 ## 5. Métricas de calidad
@@ -350,7 +381,8 @@ Dataset de demostración:
 | `MappersTest` | 7 | ✅ |
 | `UbicacionesChileTest` | 4 | ✅ |
 | `ExampleUnitTest` | 1 | ✅ |
-| **Total** | **72** | **0 fallos / 0 errores** |
+| `AdminViewModelTest` | 1 | ✅ |
+| **Total** | **73** | **0 fallos / 0 errores** |
 
 Tiempo total de ejecución: menos de 1 s.
 
@@ -358,12 +390,12 @@ Tiempo total de ejecución: menos de 1 s.
 
 | Métrica | Cobertura |
 | --- | --- |
-| Instrucciones | **82,4%** (4.398 / 5.339) |
+| Instrucciones | **82,6%** (4.410 / 5.339) |
 | Ramas | **78,6%** (184 / 234) |
-| Líneas | **93,7%** (894 / 954) |
-| Complejidad | 65,5% |
-| Métodos | 69,4% |
-| Clases | 83,9% |
+| Líneas | **94,1%** (898 / 954) |
+| Complejidad | 65,8% |
+| Métodos | 69,8% |
+| Clases | 87,1% |
 
 **Perímetro medido:** `data/location/**` (sin `LocationProvider`), `DemoAuth`, `Mappers`, `data/model/**` y `ui/components/DateTimeUtils.kt`.
 **Excluido:** pantallas Compose (incluido `UbicacionEventoDialog`), `LocationProvider` y clientes remotos, por requerir emulador, hardware o backend real.
@@ -375,10 +407,10 @@ El umbral exigido por la rúbrica (≥ 30%) se supera con holgura en las tres m�
 
 | Elemento | Valor |
 | --- | --- |
-| Archivos Kotlin principales | 51 |
-| Líneas principales | 12.364 |
-| Archivos de prueba | 9 |
-| Líneas de prueba | 858 |
+| Archivos Kotlin principales | 53 |
+| Líneas principales | 12.719 |
+| Archivos de prueba | 11 |
+| Líneas de prueba | 1.128 |
 | APK debug | ~37 MB |
 | Documentos | 14 |
 
@@ -389,11 +421,13 @@ El umbral exigido por la rúbrica (≥ 30%) se supera con holgura en las tres m�
 | Comando | Resultado |
 | --- | --- |
 | `./gradlew :app:compileDebugKotlin --offline` | ✅ Sin errores |
-| `./gradlew :app:testDebugUnitTest --offline` | ✅ 72 pruebas en verde |
-| `./gradlew :app:jacocoDebugUnitTestReport --offline` | ✅ Reporte generado |
+| `./gradlew :app:testDebugUnitTest --offline` | ✅ 73 pruebas en verde |
+| `./gradlew :app:jacocoDebugUnitTestReport --offline` | ✅ 82,6% instrucciones · 78,6% ramas · 94,1% líneas |
 | `./gradlew :app:assembleDebug --offline` | ✅ APK generado |
 | `./gradlew :app:assembleDebug --offline` (v3/Hilt) | ✅ APK `1.8.0` generado |
+| `./gradlew :app:assembleDebug --offline` (v3.1) | ✅ APK `1.8.1` generado |
 | Arranque con Hilt | ✅ `SyncPassApplication`, grafo y seed sin errores |
+| Paneles con Flow en emulador | ✅ Admin, Docente y Beneficiario cargan datos |
 
 Artefactos:
 
@@ -433,6 +467,9 @@ Artefactos:
 | Sync automática | Implementado | `SyncWorker` + WorkManager. |
 | Inyección de dependencias | Implementado | Hilt 2.60.1: `SyncPassApplication`, `DatabaseModule`, `NetworkModule`, `RepositoryModule`. |
 | Repositorio | Implementado | Interfaz `domain/repository` + `DefaultSyncPassRepository` inyectable. |
+| Flujo reactivo | Implementado | DAO `Flow` + `observar...` en el repositorio para proyectos, eventos, inscripciones e inscritos. |
+| Red remota | Implementado | Retrofit (`SupabaseApi`) + `SupabaseDataSource` desacoplado del repositorio. |
+| Pruebas de ViewModel | Implementado | `FakeSyncPassRepository` + `AdminViewModelTest`. |
 | Documentación | Completa para el MVP | 14 documentos + presentación HTML. |
 | Web local (SyncPass-Web) | Implementado fuera de este repositorio | Django 5.2 + Tailwind, SQLite, 23 pruebas; ver `../../SyncPass-Web/docs/ARQUITECTURA_WEB.md`. |
 | Backend Spring Boot/EC2 | Pendiente | Fuera del repositorio actual. |
@@ -489,7 +526,7 @@ Ejecutar en un dispositivo o emulador con GPS y cámara:
 | Alta | Configurar Supabase y validar CRUD/sync remotos. | Flujo remoto comprobado. |
 | Alta | Verificación manual completa en dispositivo. | Evidencia para la defensa. |
 | Alta | Preparar respuestas de defensa individual. | Cubrir MVVM, offline-first, GPS y auth. |
-| Media | Pruebas de ViewModel con un `SyncPassRepository` falso. | Verificar estados sin Room ni Supabase. |
+| Media | Ampliar las pruebas de ViewModel a Docente, Beneficiario y Voluntario. | Cubrir sus flujos con el repositorio falso. |
 | Media | Pruebas instrumentadas de GPS y cámara. | Cobertura de flujos nativos. |
 | Media | Sincronizar `responsable_cache`, `responsable_historial` y la auditoría con el esquema remoto. | Responsables e historial compartidos entre dispositivos. |
 | Media | Sincronizar `latitud`, `longitud` y `radio_validacion_metros` configurados desde la tarjeta. | Validación GPS consistente entre dispositivos. |

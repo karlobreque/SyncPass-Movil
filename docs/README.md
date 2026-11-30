@@ -128,6 +128,9 @@ Las cuentas institucionales de Cognito siguen disponibles desde el formulario no
 - Persistencia offline con Room y cola explícita de sincronización.
 - Inyección de dependencias con **Hilt**: Room, OkHttp y el repositorio se construyen en módulos y se inyectan en los ViewModels.
 - Repositorio como interfaz (`domain/repository`) con implementación inyectable, lo que permite pruebas con dobles.
+- **Flow** en Room para proyectos, eventos, inscripciones e inscritos: la UI se actualiza sola al cambiar la caché.
+- **Retrofit** (`SupabaseApi`) y una capa `SupabaseDataSource` separada del repositorio.
+- Prueba de ViewModel con repositorio falso (`AdminViewModelTest`).
 - Sincronización manual desde un icono compacto con contador de pendientes y automática con WorkManager.
 - Pruebas unitarias y reporte JaCoCo.
 
@@ -155,7 +158,7 @@ SyncPass-Movil/
 │   │   ├── local/        # Room: entidades, DAO, seed y mappers
 │   │   ├── location/     # GPS y validador Haversine puro
 │   │   ├── model/        # Modelos de dominio
-│   │   ├── remote/       # Cliente Supabase/PostgREST
+│   │   ├── remote/       # Retrofit, cliente y DataSource de Supabase
 │   │   ├── repository/   # Implementación inyectable del repositorio
 │   │   └── sync/         # WorkManager y cola pendiente
 │   ├── di/               # Módulos Hilt: Room, red y repositorio
