@@ -89,7 +89,6 @@
 | `app/src/main/res/**` | Strings, íconos, XML de backup. | 🟡 | Cambios de recursos. |
 | `local.properties` | Rutas del SDK y credenciales de Supabase. | 🔴 | **Secreto. No versionar ni compartir.** |
 | `tools/demo_80s.py` | Automatización de la demo por roles y grabación de video vertical por segmentos. | 🟢 | Cambios en el guion o la grabación. |
-| `syncpass_demo.mp4` | Evidencia de la grabación automática (~90 s, 720×1280, sin audio). | 🔴 | Solo si se regenera la demo. |
 
 ---
 

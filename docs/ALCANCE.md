@@ -102,7 +102,7 @@ El MVP se considera aceptado cuando:
 - APK debug.
 - Suite de pruebas unitarias y reporte JaCoCo.
 - Documentación en `/docs` (problema, requisitos, alcance, tecnologías, arquitectura, metodología, avances, cambios, mockups y credenciales).
-- Guion de demo, cuentas ficticias y video `syncpass_demo.mp4` como evidencia de la grabación.
+- Guion de demo, cuentas ficticias y script `tools/demo_80s.py` para regenerar el video (~90 s) cuando se solicite; el MP4 no se versiona.
 - Versión web local complementaria en `../../SyncPass-Web/syncpass_web` (Django + Tailwind, SQLite, mismo dataset). No forma parte del APK ni de esta entrega móvil, pero se conserva como tablero de gestión y métricas para escritorio.
 
 ## 8. Roadmap posterior al MVP

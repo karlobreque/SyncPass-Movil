@@ -20,6 +20,8 @@ El resultado queda en:
 syncpass_demo.mp4
 ```
 
+> El MP4 resultante no se versiona en el repositorio: es una evidencia de grabación que se genera solo cuando se necesita.
+
 También se puede ejecutar sin grabar para probar el flujo:
 
 ```bash

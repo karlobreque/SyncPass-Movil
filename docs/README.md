@@ -165,7 +165,6 @@ SyncPass-Movil/
 │   │   └── theme/        # Tema Compose
 │   └── MainActivity.kt
 ├── app/src/test/         # Pruebas unitarias JVM
-├── syncpass_demo.mp4     # Evidencia de la grabación automática (~90 s)
 └── docs/                 # Documentación del proyecto
 ```
 

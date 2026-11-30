@@ -20,7 +20,7 @@
 
 ### Objetivo
 
-Dejar la documentación del móvil alineada con el estado real del código y con la versión web local (`SyncPass-Web` `0.3.0`), corregir métricas y versiones desactualizadas, y conservar el video demo como evidencia de la grabación solicitada.
+Dejar la documentación del móvil alineada con el estado real del código y con la versión web local (`SyncPass-Web` `0.3.0`), corregir métricas y versiones desactualizadas, y sacar del repositorio el video demo, que era una prueba de grabación ya entregada.
 
 ### Cambios realizados
 
@@ -45,8 +45,8 @@ Dejar la documentación del móvil alineada con el estado real del código y con
 
 #### 4. Video demo
 
-- `syncpass_demo.mp4` se conserva en la raíz como evidencia de la grabación solicitada (~90 s, vertical, sin audio).
-- `DEMO_AUTOMATICA.md` sigue siendo la guía para regenerarlo con `tools/demo_80s.py`.
+- `syncpass_demo.mp4` se eliminó del repositorio: era una prueba de grabación ya entregada y no debe versionarse.
+- `DEMO_AUTOMATICA.md` sigue siendo la guía para regenerarlo con `tools/demo_80s.py` cuando se necesite.
 
 ### Archivos actualizados
 
@@ -59,7 +59,7 @@ Dejar la documentación del móvil alineada con el estado real del código y con
 | `docs/CAMBIOS.md` | Dataset, versión de Room y numeración de secciones. |
 | `docs/ARQUITECTURA.md` | Versión vigente de Room. |
 | `docs/users.md` | Fecha de actualización del dataset. |
-| `README.md` | Referencia al proyecto hermano y al video demo. |
+| `README.md` | Referencia al proyecto hermano y al script de la demo. |
 
 ### Verificación
 
@@ -69,7 +69,7 @@ Dejar la documentación del móvil alineada con el estado real del código y con
 | Conteo de pruebas | ✅ 72 casos en 9 archivos |
 | Dataset del seed | ✅ 22 usuarios · 4 proyectos · 12 eventos · 105 inscripciones |
 | Versión de Room | ✅ `version = 10` |
-| Video demo | ✅ `syncpass_demo.mp4` restaurado en la raíz |
+| Video demo | ✅ MP4 eliminado del repositorio y cubierto por `.gitignore` |
 | `git status` | ✅ Solo cambios documentales pendientes de commit |
 
 ### Pendientes

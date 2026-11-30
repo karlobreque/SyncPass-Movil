@@ -109,7 +109,7 @@
 | Métricas | 46 archivos Kotlin principales, 12.071 líneas y 14 documentos en `docs/`. |
 | Dataset | 22 usuarios, 4 proyectos, 12 eventos y 105 inscripciones. |
 | Room | Versión vigente `10`, alineada con `SyncPassDatabase.kt`. |
-| Video demo | `syncpass_demo.mp4` se conserva en la raíz como evidencia de la grabación. |
+| Video demo | El MP4 no se versiona; se regenera con `tools/demo_80s.py` cuando se necesite. |
 
 ---
 
