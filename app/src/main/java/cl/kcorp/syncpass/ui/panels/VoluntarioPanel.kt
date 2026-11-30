@@ -32,7 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import cl.kcorp.syncpass.data.auth.UserSession
 import cl.kcorp.syncpass.data.location.EstadoValidacionUbicacion
 import cl.kcorp.syncpass.data.location.LocationProvider
@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun VoluntarioPanel(session: UserSession) {
-    val viewModel: VoluntarioViewModel = viewModel(key = "voluntario-${session.email}")
+    val viewModel: VoluntarioViewModel = hiltViewModel(key = "voluntario-${session.email}")
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

@@ -1,7 +1,7 @@
 # Registro de trabajo
 
 > **Para qué sirve:** tener en un solo lugar qué se hizo, cuándo, en qué archivos y cómo se verificó. Se lee la sesión más reciente y no hace falta buscar en todo el proyecto.
-> **Última actualización:** 2026-11-30 (orden documental y alineación con SyncPass Web).
+> **Última actualización:** 2026-11-30 (versión `v3` con Hilt y repositorio inyectable).
 > **Regla:** cada sesión agrega una entrada al inicio. No se reescribe el historial. El detalle normativo vive en `CAMBIOS.md`; las métricas completas viven en `AVANCES.md`.
 
 ---
@@ -13,6 +13,89 @@
 3. Si necesitas el detalle completo, abre el documento enlazado.
 4. Para continuar el trabajo, revisa **Pendientes**.
 5. Antes de tocar un archivo, confirma en `MAP.md` si es de trabajo o si no debe modificarse.
+
+---
+
+## Sesión 2026-11-30 — versión `v3` (`1.8.0`): Hilt y repositorio inyectable
+
+### Objetivo
+
+Crear una versión 3 en la rama `v3` aplicando inyección de dependencias (Hilt), repositorio como interfaz e implementación inyectable, y configuración de red centralizada, sin modificar `master` ni el tag `v2.0`.
+
+### Cambios realizados
+
+#### 1. Hilt
+
+- `SyncPassApplication` con `@HiltAndroidApp` y seed inicial de Room.
+- `DatabaseModule` provee `SyncPassDatabase` y `SyncPassDao`.
+- `NetworkModule` provee un `OkHttpClient` con timeouts y logging HTTP solo en `debug`.
+- `RepositoryModule` vincula `SyncPassRepository` con `DefaultSyncPassRepository`.
+- `MainActivity` usa `@AndroidEntryPoint`; los paneles usan `hiltViewModel()`.
+
+#### 2. Repositorio inyectable
+
+- `SyncPassRepository` deja de ser un `object` global y pasa a ser una **interfaz** en `domain/repository`.
+- `DefaultSyncPassRepository` es `@Singleton` y recibe `Context`, `SyncPassDatabase` y `SupabaseClient`.
+- Se elimina `SyncPassRepository.init(context)` y el singleton `SyncPassDatabase.get(context)`.
+- Los cinco ViewModels usan `@HiltViewModel` + `@Inject constructor`.
+
+#### 3. Red
+
+- `SupabaseClient` deja de ser `object` y recibe el `OkHttpClient` inyectado.
+- El logging HTTP usa `Level.BASIC` solo en debug para no exponer tokens.
+- Se agregan Hilt 2.60.1, Hilt Navigation Compose 1.2.0, Navigation Compose 2.8.5 y OkHttp Logging Interceptor 4.12.0.
+
+#### 4. Sincronización en segundo plano
+
+- `SyncWorker` obtiene el repositorio con `EntryPointAccessors`, sin duplicar la base ni el grafo de Hilt.
+
+#### 5. Versión
+
+- `versionName = "1.8.0"` y `versionCode = 4`.
+- La rama `v3` se mantiene separada de `master`; `v2.0` no se toca.
+
+### Archivos creados
+
+| Archivo | Para qué |
+| --- | --- |
+| `SyncPassApplication.kt` | `@HiltAndroidApp` y seed inicial. |
+| `domain/repository/SyncPassRepository.kt` | Contrato de datos. |
+| `di/DatabaseModule.kt` | Room y DAO. |
+| `di/NetworkModule.kt` | OkHttp con logging debug. |
+| `di/RepositoryModule.kt` | Binding interfaz → implementación. |
+
+### Archivos modificados
+
+| Archivo | Cambio |
+| --- | --- |
+| `data/repository/DefaultSyncPassRepository.kt` | Clase `@Singleton` con dependencias inyectadas. |
+| `data/remote/SupabaseClient.kt` | Clase con `OkHttpClient` inyectado. |
+| `data/local/SyncPassDatabase.kt` | Se retira el singleton manual. |
+| `data/sync/SyncWorker.kt` | Entry point de Hilt. |
+| `MainActivity.kt` | `@AndroidEntryPoint` y sin `init` global. |
+| `ui/panels/*ViewModel.kt` | `@HiltViewModel` + repositorio inyectado. |
+| `ui/panels/*Panel.kt`, `DashboardScreen.kt` | `hiltViewModel()`. |
+| `app/build.gradle.kts`, `build.gradle.kts`, `libs.versions.toml` | Plugin y dependencias de Hilt. |
+| `AndroidManifest.xml` | Registro de `SyncPassApplication`. |
+
+### Verificación
+
+| Prueba | Resultado |
+| --- | --- |
+| `./gradlew :app:compileDebugKotlin --offline` | ✅ Sin errores |
+| `./gradlew :app:testDebugUnitTest --offline` | ✅ 72 pruebas, 0 fallos |
+| `./gradlew :app:jacocoDebugUnitTestReport --offline` | ✅ 82,4% instrucciones · 78,6% ramas · 93,7% líneas |
+| `./gradlew :app:assembleDebug --offline` | ✅ APK `1.8.0` |
+| Arranque con Hilt en emulador | ✅ `SyncPassApplication`, grafo y seed |
+| Paneles Admin/Docente/Beneficiario en emulador | ✅ ViewModels Hilt y datos cargados |
+| `git status` en `master` | ✅ Sin cambios |
+
+### Pendientes
+
+- [ ] Probar los cuatro paneles y el escáner en emulador/dispositivo.
+- [ ] Agregar pruebas de ViewModel con un `SyncPassRepository` falso.
+- [ ] Evaluar `Flow` en DAO y Navigation Compose en una próxima versión.
+- [ ] Mergear `v3` a `master` solo después de la validación manual.
 
 ---
 

@@ -34,7 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import cl.kcorp.syncpass.data.auth.UserSession
 import cl.kcorp.syncpass.data.location.LocationValidator
 import cl.kcorp.syncpass.data.model.CambioResponsable
@@ -77,7 +77,7 @@ private val docenteTabs = listOf("Resumen", "Proyectos", "Eventos", "Informes")
 
 @Composable
 fun DocentePanel(session: UserSession) {
-    val viewModel: DocenteViewModel = viewModel(key = "docente-${session.email}")
+    val viewModel: DocenteViewModel = hiltViewModel(key = "docente-${session.email}")
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(0) }
 

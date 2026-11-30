@@ -22,7 +22,8 @@
 
 | Archivo | Contenido | Marca | Cuándo modificarlo |
 | --- | --- | --- | --- |
-| `MainActivity.kt` | Decide login vs. dashboard, restaura sesión, conecta Cognito y `DemoAuth`, y aplica el tema claro/oscuro persistido. | 🟢 | Cambios de navegación, sesión, arranque o tema. |
+| `MainActivity.kt` | Decide login vs. dashboard, restaura sesión, conecta Cognito y `DemoAuth`, y aplica el tema claro/oscuro persistido. Usa `@AndroidEntryPoint`. | 🟢 | Cambios de navegación, sesión, arranque o tema. |
+| `SyncPassApplication.kt` | `@HiltAndroidApp`; crea el contenedor de dependencias y siembra Room si está vacía. | 🟡 | Cambios en el arranque o el seed inicial. |
 | `data/auth/CognitoAuthManager.kt` | Login, logout y restauración con AWS Cognito. | 🟢 | Flujos de autenticación real. |
 | `data/auth/JwtUtils.kt` | Decodifica el JWT, define `Role` y `UserSession`. | 🟡 | Si cambian los grupos de Cognito o los roles. |
 | `data/auth/DemoAuth.kt` | Perfiles ficticios por rol, nombres “Nombre Apellido”, correos `@syncpass.cl` y etiqueta “Rol - Nombre Apellido”. | 🟢 | Alta/baja de perfiles demo o roles. |
@@ -39,10 +40,14 @@
 | `data/location/LocationValidator.kt` | Haversine, radio, precisión y estados de validación. **Código puro.** | 🟢 | Cambios en la regla GPS. Tiene tests. |
 | `data/location/LocationProvider.kt` | Lectura GPS con `LocationManager`, precisión y antigüedad. | 🟢 | Ajustes de lectura de ubicación. |
 | `data/remote/SupabaseConfig.kt` | Lee `SUPABASE_URL` y `SUPABASE_ANON_KEY` del `BuildConfig`. | 🟡 | Si cambian las claves de configuración. |
-| `data/remote/SupabaseClient.kt` | Cliente HTTP/PostgREST para Supabase. | 🟢 | Endpoints, payloads o manejo de errores remotos. |
-| `data/repository/SyncPassRepository.kt` | **Única fuente de verdad.** Remoto con fallback local, métricas, asistencia, encuestas, sync. | 🟢 | Casi cualquier cambio de flujo de datos. |
+| `data/remote/SupabaseClient.kt` | Cliente HTTP/PostgREST para Supabase. Recibe `OkHttpClient` por inyección. | 🟢 | Endpoints, payloads o manejo de errores remotos. |
+| `domain/repository/SyncPassRepository.kt` | **Contrato de datos** que consumen los ViewModels. | 🟢 | Nuevos métodos o cambios de firma. |
+| `data/repository/DefaultSyncPassRepository.kt` | **Única fuente de verdad.** Implementación `@Singleton` con Room y Supabase inyectados: remoto con fallback local, métricas, asistencia, encuestas y sync. | 🟢 | Casi cualquier cambio de flujo de datos. |
+| `di/DatabaseModule.kt` | Provee `SyncPassDatabase` y `SyncPassDao`. | 🟡 | Cambios de base de datos o versión. |
+| `di/NetworkModule.kt` | Provee `OkHttpClient` con timeouts y logging solo en debug. | 🟡 | Cambios de timeouts, interceptores o logging. |
+| `di/RepositoryModule.kt` | Vincula `SyncPassRepository` con `DefaultSyncPassRepository`. | 🟡 | Cambios de implementación del repositorio. |
 | `data/sync/SyncScheduler.kt` | Programación de WorkManager. | 🟡 | Cambios en la sincronización en segundo plano. |
-| `data/sync/SyncWorker.kt` | Worker que drena la cola `pending_action`. | 🟡 | Reintentos, errores de sync. |
+| `data/sync/SyncWorker.kt` | Worker que drena la cola `pending_action`; obtiene el repositorio con un `@EntryPoint` de Hilt. | 🟡 | Reintentos, errores de sync. |
 | `data/api/AuthInterceptor.kt` | Interceptor OkHttp para adjuntar el token de Cognito. | 🔴 | **Sin uso actual.** Candidato a eliminar cuando se defina la API Spring Boot/EC2. |
 
 ### 2.2 UI y presentación Android
@@ -172,12 +177,12 @@ Compose → ViewModel → SyncPassRepository ─┬→ Room (local)
 | Modelos o entidades | `Mappers.kt`, `SyncPassDao.kt`, tests de mappers. |
 | Esquema Room | `SyncPassDatabase.kt` (subir `version`), `ARQUITECTURA.md`. |
 | Regla GPS o radio permitido | `LocationValidator.kt`, `LocationValidatorTest.kt`, `ARQUITECTURA.md`. |
-| Evento dentro del período del proyecto | `FechaValidator.kt`, `FechaValidatorTest.kt`, `SyncPassRepository.kt`, `REQUISITOS.md`. |
-| Responsables e historial | `Responsables.kt`, `ResponsableEntity`, `ResponsableHistorialEntity`, `SyncPassRepository.kt`, `DocentePanel.kt`. |
-| Configuración GPS del evento | `UbicacionEvento.kt`, `UbicacionEventoDialog.kt`, `SyncPassRepository.kt`, `DocentePanel.kt`, `UbicacionEventoTest.kt`, `REQUISITOS.md`. |
+| Evento dentro del período del proyecto | `FechaValidator.kt`, `FechaValidatorTest.kt`, `DefaultSyncPassRepository.kt`, `REQUISITOS.md`. |
+| Responsables e historial | `Responsables.kt`, `ResponsableEntity`, `ResponsableHistorialEntity`, `DefaultSyncPassRepository.kt`, `DocentePanel.kt`. |
+| Configuración GPS del evento | `UbicacionEvento.kt`, `UbicacionEventoDialog.kt`, `DefaultSyncPassRepository.kt`, `DocentePanel.kt`, `UbicacionEventoTest.kt`, `REQUISITOS.md`. |
 | Perfiles demo | `DemoAuth.kt`, `LoginScreen.kt`, `users.md`. |
 | Regiones o comunas | `UbicacionesChile.kt`, `RegionComunaFields`, `MOCKUPS.md`. |
-| Flujo de datos | `SyncPassRepository.kt`, tests, `AVANCES.md`, `CAMBIOS.md`. |
+| Flujo de datos | `DefaultSyncPassRepository.kt`, tests, `AVANCES.md`, `CAMBIOS.md`. |
 | Pantalla | Su `ViewModel` y `Panel`; si cambia la vista, `MOCKUPS.md` y `docs/mockups/index.html`. |
 | Datos demo | `LocalSeed.kt`, `docs/users.md`, `AVANCES.md`. |
 | Cierre de sesión | `docs/REGISTRO.md` (entrada nueva), `AVANCES.md`, `CAMBIOS.md`. |

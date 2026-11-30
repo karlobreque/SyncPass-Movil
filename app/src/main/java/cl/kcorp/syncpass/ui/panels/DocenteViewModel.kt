@@ -12,12 +12,14 @@ import cl.kcorp.syncpass.data.model.MetricasEvento
 import cl.kcorp.syncpass.data.model.Proyecto
 import cl.kcorp.syncpass.data.model.Usuario
 import cl.kcorp.syncpass.data.remote.SupabaseConfig
-import cl.kcorp.syncpass.data.repository.SyncPassRepository
+import cl.kcorp.syncpass.domain.repository.SyncPassRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 data class DocenteUiState(
     val usuario: Usuario? = null,
@@ -35,7 +37,10 @@ data class DocenteUiState(
     val historialTitulo: String? = null,
 )
 
-class DocenteViewModel : ViewModel() {
+@HiltViewModel
+class DocenteViewModel @Inject constructor(
+    private val repository: SyncPassRepository,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(DocenteUiState())
     val state: StateFlow<DocenteUiState> = _state.asStateFlow()
@@ -49,12 +54,12 @@ class DocenteViewModel : ViewModel() {
         creador = session.name.ifBlank { session.email }
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
-            val usuario = SyncPassRepository.getOrCreateUsuario(
+            val usuario = repository.getOrCreateUsuario(
                 session.email,
                 session.name,
                 session.role,
             )
-            val docentes = SyncPassRepository.getDocentes().toMutableList()
+            val docentes = repository.getDocentes().toMutableList()
             if (usuario != null &&
                 usuario.idRol == 2 &&
                 docentes.none { it.idDocente == usuario.idUsuario }
@@ -69,16 +74,16 @@ class DocenteViewModel : ViewModel() {
                     ),
                 )
             }
-            val voluntarios = SyncPassRepository.getVoluntarios()
+            val voluntarios = repository.getVoluntarios()
             val proyectos = if (usuario != null) {
-                SyncPassRepository.getProyectosVisiblesPara(usuario)
+                repository.getProyectosVisiblesPara(usuario)
             } else {
                 emptyList()
             }
             val selected = _state.value.selectedProyectoId
                 ?.takeIf { id -> proyectos.any { it.idProyecto == id } }
                 ?: proyectos.firstOrNull()?.idProyecto
-            val eventosPorProyecto = SyncPassRepository.getEventos()
+            val eventosPorProyecto = repository.getEventos()
                 .filter { evento -> proyectos.any { it.idProyecto == evento.idProyecto } }
                 .groupingBy { it.idProyecto }
                 .eachCount()
@@ -142,7 +147,7 @@ class DocenteViewModel : ViewModel() {
         val usuario = _state.value.usuario ?: return
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            val proyecto = SyncPassRepository.createProyecto(
+            val proyecto = repository.createProyecto(
                 idCoordinador = usuario.idUsuario,
                 titulo = titulo,
                 descripcion = descripcion,
@@ -181,7 +186,7 @@ class DocenteViewModel : ViewModel() {
     ) {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            val updated = SyncPassRepository.updateProyecto(
+            val updated = repository.updateProyecto(
                 idProyecto = proyecto.idProyecto,
                 titulo = titulo,
                 descripcion = descripcion,
@@ -209,7 +214,7 @@ class DocenteViewModel : ViewModel() {
     fun deleteProyecto(proyecto: Proyecto) {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            val ok = SyncPassRepository.deleteProyecto(proyecto.idProyecto)
+            val ok = repository.deleteProyecto(proyecto.idProyecto)
             if (ok) {
                 val remaining = _state.value.proyectos.filter { it.idProyecto != proyecto.idProyecto }
                 val selected = if (_state.value.selectedProyectoId == proyecto.idProyecto) {
@@ -238,7 +243,7 @@ class DocenteViewModel : ViewModel() {
     fun createEvento(idProyecto: Int, input: EventoInput) {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            val evento = SyncPassRepository.createEvento(
+            val evento = repository.createEvento(
                 idProyecto = idProyecto,
                 nombre = input.nombre,
                 descripcion = input.descripcion,
@@ -269,7 +274,7 @@ class DocenteViewModel : ViewModel() {
     fun updateEvento(evento: Evento, input: EventoInput) {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            val updated = SyncPassRepository.updateEvento(
+            val updated = repository.updateEvento(
                 idEvento = evento.idEvento,
                 nombre = input.nombre,
                 descripcion = input.descripcion,
@@ -315,7 +320,7 @@ class DocenteViewModel : ViewModel() {
     ) {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            val ok = SyncPassRepository.updateEventoUbicacion(
+            val ok = repository.updateEventoUbicacion(
                 idEvento = evento.idEvento,
                 latitud = latitud,
                 longitud = longitud,
@@ -347,7 +352,7 @@ class DocenteViewModel : ViewModel() {
     fun deleteEvento(evento: Evento) {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            val ok = SyncPassRepository.deleteEvento(evento.idEvento)
+            val ok = repository.deleteEvento(evento.idEvento)
             if (ok) {
                 _state.update {
                     it.copy(
@@ -370,7 +375,7 @@ class DocenteViewModel : ViewModel() {
 
     fun cargarHistorial(tipoEntidad: String, idEntidad: Int, titulo: String) {
         viewModelScope.launch {
-            val historial = SyncPassRepository.getHistorialResponsables(tipoEntidad, idEntidad)
+            val historial = repository.getHistorialResponsables(tipoEntidad, idEntidad)
             _state.update {
                 it.copy(
                     historialResponsables = historial,
@@ -390,9 +395,9 @@ class DocenteViewModel : ViewModel() {
     }
 
     private suspend fun loadEventosInternal(idProyecto: Int) {
-        val eventos = SyncPassRepository.getEventosByProyecto(idProyecto)
+        val eventos = repository.getEventosByProyecto(idProyecto)
         val metricas = eventos.associate { evento ->
-            evento.idEvento to SyncPassRepository.getMetricasEvento(evento.idEvento)
+            evento.idEvento to repository.getMetricasEvento(evento.idEvento)
         }
         _state.update {
             it.copy(

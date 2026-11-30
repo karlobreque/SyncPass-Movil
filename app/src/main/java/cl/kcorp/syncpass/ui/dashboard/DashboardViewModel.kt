@@ -1,11 +1,13 @@
 package cl.kcorp.syncpass.ui.dashboard
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import android.content.Context
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.kcorp.syncpass.data.remote.SupabaseConfig
-import cl.kcorp.syncpass.data.repository.SyncPassRepository
 import cl.kcorp.syncpass.data.sync.SyncScheduler
+import cl.kcorp.syncpass.domain.repository.SyncPassRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 data class DashboardUiState(
     val pendingSync: Int = 0,
@@ -20,7 +23,11 @@ data class DashboardUiState(
     val syncMessage: String? = null,
 )
 
-class DashboardViewModel(application: Application) : AndroidViewModel(application) {
+@HiltViewModel
+class DashboardViewModel @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val repository: SyncPassRepository,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(DashboardUiState())
     val state: StateFlow<DashboardUiState> = _state.asStateFlow()
@@ -37,11 +44,11 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     /** Sincronización manual solicitada desde la barra superior. */
     fun syncNow() {
         if (_state.value.syncing) return
-        SyncScheduler.syncNow(getApplication())
+        SyncScheduler.syncNow(context)
         viewModelScope.launch {
             _state.update { it.copy(syncing = true, syncMessage = null) }
-            val sincronizados = runCatching { SyncPassRepository.syncPending() }.getOrDefault(0)
-            val pendientes = runCatching { SyncPassRepository.pendingCount() }
+            val sincronizados = runCatching { repository.syncPending() }.getOrDefault(0)
+            val pendientes = runCatching { repository.pendingCount() }
                 .getOrDefault(_state.value.pendingSync)
             val mensaje = when {
                 !SupabaseConfig.isConfigured ->
@@ -62,8 +69,8 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private suspend fun syncNowInternal() {
-        runCatching { SyncPassRepository.syncPending() }
-        val pending = runCatching { SyncPassRepository.pendingCount() }
+        runCatching { repository.syncPending() }
+        val pending = runCatching { repository.pendingCount() }
             .getOrDefault(_state.value.pendingSync)
         _state.update { it.copy(pendingSync = pending) }
     }

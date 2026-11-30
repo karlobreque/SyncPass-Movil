@@ -8,7 +8,8 @@ import cl.kcorp.syncpass.data.model.Evento
 import cl.kcorp.syncpass.data.model.Inscripcion
 import cl.kcorp.syncpass.data.model.Usuario
 import cl.kcorp.syncpass.data.remote.SupabaseConfig
-import cl.kcorp.syncpass.data.repository.SyncPassRepository
+import cl.kcorp.syncpass.domain.repository.SyncPassRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import javax.inject.Inject
 
 data class BeneficiarioUiState(
     val tab: Int = 0,
@@ -32,7 +34,10 @@ data class BeneficiarioUiState(
     val comentarios: String = "",
 )
 
-class BeneficiarioViewModel : ViewModel() {
+@HiltViewModel
+class BeneficiarioViewModel @Inject constructor(
+    private val repository: SyncPassRepository,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(BeneficiarioUiState())
     val state: StateFlow<BeneficiarioUiState> = _state.asStateFlow()
@@ -44,14 +49,14 @@ class BeneficiarioViewModel : ViewModel() {
         loadedEmail = session.email
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
-            val usuario = SyncPassRepository.getOrCreateUsuario(
+            val usuario = repository.getOrCreateUsuario(
                 session.email,
                 session.name,
                 session.role,
             )
-            val eventos = SyncPassRepository.getEventos()
+            val eventos = repository.getEventos()
             val inscripciones = if (usuario != null) {
-                SyncPassRepository.getInscripciones(usuario.idUsuario)
+                repository.getInscripciones(usuario.idUsuario)
             } else {
                 emptyList()
             }
@@ -84,7 +89,7 @@ class BeneficiarioViewModel : ViewModel() {
         }
         viewModelScope.launch {
             _state.update { it.copy(error = null, notice = null) }
-            val inscripcion = SyncPassRepository.inscribirse(usuario.idUsuario, evento.idEvento)
+            val inscripcion = repository.inscribirse(usuario.idUsuario, evento.idEvento)
             if (inscripcion != null) {
                 _state.update {
                     it.copy(
@@ -105,7 +110,7 @@ class BeneficiarioViewModel : ViewModel() {
         val usuario = _state.value.usuario ?: return
         viewModelScope.launch {
             _state.update { it.copy(error = null, notice = null) }
-            val ok = SyncPassRepository.desinscribirse(usuario.idUsuario, evento.idEvento)
+            val ok = repository.desinscribirse(usuario.idUsuario, evento.idEvento)
             if (ok) {
                 _state.update {
                     it.copy(
@@ -150,7 +155,7 @@ class BeneficiarioViewModel : ViewModel() {
             ?: return
         viewModelScope.launch {
             _state.update { it.copy(error = null, notice = null) }
-            val resultado = SyncPassRepository.registrarEncuesta(
+            val resultado = repository.registrarEncuesta(
                 idInscripcion = inscripcion.idInscripcion,
                 calificacion = state.calificacion,
                 comentarios = state.comentarios,

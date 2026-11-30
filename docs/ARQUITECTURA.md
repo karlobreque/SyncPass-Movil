@@ -89,7 +89,7 @@ flowchart TB
 | --- | --- | --- |
 | UI Compose | Renderizar estado y capturar eventos del usuario. | Jetpack Compose, Material 3. |
 | ViewModels | Orquestar casos de uso, validar y exponer `StateFlow`. | Kotlin, coroutines. |
-| SyncPassRepository | Única puerta de acceso a datos; remoto con fallback local. | Kotlin singleton. |
+| SyncPassRepository | Única puerta de acceso a datos; remoto con fallback local. | Interfaz + `DefaultSyncPassRepository` `@Singleton` inyectado por Hilt. |
 | Room | Caché offline, seed y cola de pendientes. | Room 2.8.5. |
 | Remote DataSource | Operaciones REST contra Supabase/PostgREST. | OkHttp + Gson. |
 | Auth | Login Cognito, decodificación JWT y sesión. | AWS SDK 2.77.0. |
@@ -210,14 +210,21 @@ Nunca al revés. Las pantallas no importan `SyncPassDao`, `SupabaseClient` ni `L
 ```text
 cl.kcorp.syncpass
 ├── MainActivity.kt
+├── SyncPassApplication.kt   @HiltAndroidApp + seed inicial
 ├── data
 │   ├── auth          CognitoAuthManager, JwtUtils, DemoAuth
 │   ├── local         Entities, SyncPassDao, SyncPassDatabase, LocalSeed, Mappers
 │   ├── location      LocationProvider, LocationValidator
 │   ├── model         Models (Usuario, Proyecto, Evento, Inscripcion, etc.)
 │   ├── remote        SupabaseClient, SupabaseConfig
-│   ├── repository    SyncPassRepository
+│   ├── repository    DefaultSyncPassRepository
 │   └── sync          SyncScheduler, SyncWorker
+├── di
+│   ├── DatabaseModule      Room + DAO
+│   ├── NetworkModule       OkHttp con logging debug
+│   └── RepositoryModule    Interfaz → implementación
+├── domain
+│   └── repository    SyncPassRepository (contrato)
 └── ui
     ├── components    Common, QrCode
     ├── dashboard     DashboardScreen, DashboardViewModel
@@ -226,6 +233,27 @@ cl.kcorp.syncpass
     ├── scanner       QrScannerScreen
     └── theme         Color, Type, Theme
 ```
+
+### 5.1 Inyección de dependencias con Hilt
+
+```text
+SyncPassApplication (@HiltAndroidApp)
+        │
+        ├── DatabaseModule ──► SyncPassDatabase ──► SyncPassDao
+        ├── NetworkModule  ──► OkHttpClient ──► SupabaseClient
+        └── RepositoryModule ──► SyncPassRepository
+                                      ▲
+                                      │ @Inject constructor
+                            DefaultSyncPassRepository
+                                      ▲
+                                      │ @HiltViewModel
+                  Admin / Docente / Voluntario / Beneficiario / Dashboard
+```
+
+- El repositorio deja de ser un `object` global: es un `@Singleton` con `Context`, base Room y cliente Supabase inyectados.
+- Los ViewModels dependen de la interfaz `domain.repository.SyncPassRepository`, no de la implementación.
+- `SyncWorker` obtiene el repositorio con un `@EntryPoint`, porque WorkManager corre fuera del grafo de Compose.
+- El seed inicial se ejecuta en `SyncPassApplication.onCreate()` solo si la base está vacía.
 
 ---
 
@@ -630,6 +658,8 @@ Docente → Informes → métricas agregadas
 | ADR-07 | WorkManager + botón manual | Solo background | La rúbrica exige sincronización explícita. |
 | ADR-08 | Acceso demo local | Mock de Cognito | Permite evaluar sin nube y sin alterar el login real. |
 | ADR-09 | Datos ficticios en seed | Datos reales | Restricción académica y privacidad. |
+| ADR-10 | Hilt para inyección | Repositorio `object` global e `init(context)` | Elimina estado global, facilita pruebas y centraliza Room/red. |
+| ADR-11 | Repositorio como interfaz | Depender de la clase concreta | Permite dobles de prueba y cambia la implementación sin tocar ViewModels. |
 
 ---
 

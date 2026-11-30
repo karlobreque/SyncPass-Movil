@@ -20,19 +20,19 @@ import cl.kcorp.syncpass.data.auth.CognitoAuthManager
 import cl.kcorp.syncpass.data.auth.DemoAuth
 import cl.kcorp.syncpass.data.auth.JwtUtils
 import cl.kcorp.syncpass.data.auth.UserSession
-import cl.kcorp.syncpass.data.repository.SyncPassRepository
 import cl.kcorp.syncpass.data.sync.SyncScheduler
 import cl.kcorp.syncpass.ui.dashboard.DashboardScreen
 import cl.kcorp.syncpass.ui.login.LoginScreen
 import cl.kcorp.syncpass.ui.theme.SyncPassTheme
 import cl.kcorp.syncpass.ui.theme.ThemeMode
 import cl.kcorp.syncpass.ui.theme.ThemePreferences
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.withTimeoutOrNull
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        SyncPassRepository.init(applicationContext)
         SyncScheduler.schedule(applicationContext)
         enableEdgeToEdge()
         setContent {

@@ -31,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import cl.kcorp.syncpass.data.auth.UserSession
 import cl.kcorp.syncpass.data.model.Rol
 import cl.kcorp.syncpass.data.model.UsuarioItem
@@ -47,7 +47,7 @@ private val estadosUsuario = listOf("ACTIVO", "INACTIVO", "BLOQUEADO")
 
 @Composable
 fun AdminPanel(session: UserSession) {
-    val viewModel: AdminViewModel = viewModel(key = "admin-${session.email}")
+    val viewModel: AdminViewModel = hiltViewModel(key = "admin-${session.email}")
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(session.email) {

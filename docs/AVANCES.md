@@ -16,10 +16,11 @@ El proyecto pasó de un cliente Android que dependía por completo de Supabase a
 | Compilación debug | Correcta (`:app:assembleDebug`) |
 | APK generado | `app/build/outputs/apk/debug/app-debug.apk` (~37 MB) |
 | Pruebas unitarias | 72 ejecutadas, 0 fallos, 0 errores |
-| Cobertura JaCoCo (dominio) | 82,7% instrucciones · 79,3% ramas · 94,1% líneas |
-| Código principal | 46 archivos Kotlin · 12.071 líneas |
+| Cobertura JaCoCo (dominio) | 82,4% instrucciones · 78,6% ramas · 93,7% líneas |
+| Código principal | 51 archivos Kotlin · 12.364 líneas |
 | Código de pruebas | 9 archivos Kotlin · 858 líneas |
 | Documentación | 14 documentos + presentación HTML interactiva |
+| Inyección de dependencias | Hilt 2.60.1 · `SyncPassApplication` · módulos Room/red/repositorio |
 | Web local (proyecto hermano) | Django 5.2 + Tailwind · `0.3.0` · 23 pruebas · SQLite |
 | Modo local | Operativo con seed ficticio y fallbacks del repositorio |
 | Etapa actual | **Pruebas locales:** se validan reglas y CRUD en Room antes de integrar Supabase |
@@ -198,6 +199,21 @@ Antes de intervenir se revisaron el código, el caso y la rúbrica `EVA3/prueba3
 
 **Resultado:** cualquier evento creado puede georreferenciarse sin pedirle números al docente y sin romper el flujo de quienes no configuran GPS.
 
+### Iteración 13 — Hilt, repositorio inyectable y red centralizada (2026-11-30)
+
+- Se agregó **Hilt 2.60.1** con el plugin de Gradle y KSP.
+- `SyncPassApplication` usa `@HiltAndroidApp` y siembra el dataset si Room está vacía.
+- `DatabaseModule`, `NetworkModule` y `RepositoryModule` construyen Room, OkHttp y el repositorio.
+- `SyncPassRepository` pasa de `object` global a **interfaz** en `domain/repository`.
+- `DefaultSyncPassRepository` recibe `Context`, `SyncPassDatabase` y `SupabaseClient` por constructor.
+- Los cinco ViewModels usan `@HiltViewModel` y `@Inject constructor`; los paneles usan `hiltViewModel()`.
+- `SupabaseClient` deja de ser un `object`: recibe un `OkHttpClient` inyectado.
+- `NetworkModule` agrega logging HTTP **solo en debug**.
+- `SyncWorker` obtiene el repositorio con un `@EntryPoint` de Hilt.
+- La app sube a `1.8.0` (`versionCode 4`).
+
+**Resultado:** la app sigue operando igual, pero sin estado global, con el grafo de dependencias explícito y el repositorio listo para pruebas con dobles.
+
 ---
 
 ## 4. Cambios implementados por bloque
@@ -208,7 +224,7 @@ Antes de intervenir se revisaron el código, el caso y la rúbrica `EVA3/prueba3
 | --- | --- |
 | `data/local/LocalSeed.kt` | Dataset ficticio idempotente al primer arranque. |
 | `data/local/SyncPassDao.kt` | Consultas de usuarios, roles, proyectos, eventos, inscripciones, métricas y asistencia. |
-| `data/repository/SyncPassRepository.kt` | Fallbacks locales, métricas locales y payload de asistencia con estado. |
+| `data/repository/DefaultSyncPassRepository.kt` | Fallbacks locales, métricas locales y payload de asistencia con estado. |
 | `ui/panels/*` | Banners de modo local en lugar de errores. |
 
 Dataset de demostración:
@@ -297,9 +313,25 @@ Dataset de demostración:
 | `ui/components/UbicacionEventoDialog.kt` | Diálogo con permiso, lectura GPS, pegado de enlaces, radio y opción de quitar. |
 | `ui/panels/DocentePanel.kt` | Estado GPS en la tarjeta del evento y botón de configuración. |
 | `ui/panels/DocenteViewModel.kt` | `configurarUbicacion(...)` y actualización del estado. |
-| `data/repository/SyncPassRepository.kt` | `updateEventoUbicacion(...)` con validación de par y persistencia local/remota. |
+| `data/repository/DefaultSyncPassRepository.kt` | `updateEventoUbicacion(...)` con validación de par y persistencia local/remota. |
 | `app/build.gradle.kts` | Versión `1.6.0` y `versionCode 2`. |
 | `app/src/test/.../UbicacionesChileTest.kt` | Catálogo territorial cubierto (4 casos). |
+
+### 4.9 Hilt e inyección de dependencias (`1.8.0`)
+
+| Archivo | Cambio |
+| --- | --- |
+| `SyncPassApplication.kt` | `@HiltAndroidApp`; siembra Room si está vacía. |
+| `di/DatabaseModule.kt` | Provee `SyncPassDatabase` y `SyncPassDao`. |
+| `di/NetworkModule.kt` | Provee `OkHttpClient` con timeouts y logging solo en debug. |
+| `di/RepositoryModule.kt` | Vincula la interfaz con `DefaultSyncPassRepository`. |
+| `domain/repository/SyncPassRepository.kt` | Contrato de datos para los ViewModels. |
+| `data/repository/DefaultSyncPassRepository.kt` | Implementación `@Singleton` con `Context`, Room y Supabase inyectados. |
+| `data/remote/SupabaseClient.kt` | Pasa de `object` a clase con `OkHttpClient` inyectado. |
+| `ui/**/*ViewModel.kt` | `@HiltViewModel` + `@Inject constructor`. |
+| `ui/**/*Panel.kt`, `DashboardScreen.kt` | `viewModel()` → `hiltViewModel()`. |
+| `data/sync/SyncWorker.kt` | Entry point de Hilt para obtener el repositorio. |
+| `app/build.gradle.kts`, `gradle/libs.versions.toml` | Hilt 2.60.1, Hilt Navigation Compose 1.2.0, Navigation Compose 2.8.5 y Logging Interceptor. |
 
 ---
 
@@ -326,11 +358,11 @@ Tiempo total de ejecución: menos de 1 s.
 
 | Métrica | Cobertura |
 | --- | --- |
-| Instrucciones | **82,7%** (4.398 / 5.320) |
-| Ramas | **79,3%** (184 / 232) |
-| Líneas | **94,1%** (894 / 950) |
-| Complejidad | 65,9% |
-| Métodos | 69,7% |
+| Instrucciones | **82,4%** (4.398 / 5.339) |
+| Ramas | **78,6%** (184 / 234) |
+| Líneas | **93,7%** (894 / 954) |
+| Complejidad | 65,5% |
+| Métodos | 69,4% |
 | Clases | 83,9% |
 
 **Perímetro medido:** `data/location/**` (sin `LocationProvider`), `DemoAuth`, `Mappers`, `data/model/**` y `ui/components/DateTimeUtils.kt`.
@@ -343,8 +375,8 @@ El umbral exigido por la rúbrica (≥ 30%) se supera con holgura en las tres m�
 
 | Elemento | Valor |
 | --- | --- |
-| Archivos Kotlin principales | 46 |
-| Líneas principales | 12.071 |
+| Archivos Kotlin principales | 51 |
+| Líneas principales | 12.364 |
 | Archivos de prueba | 9 |
 | Líneas de prueba | 858 |
 | APK debug | ~37 MB |
@@ -360,6 +392,8 @@ El umbral exigido por la rúbrica (≥ 30%) se supera con holgura en las tres m�
 | `./gradlew :app:testDebugUnitTest --offline` | ✅ 72 pruebas en verde |
 | `./gradlew :app:jacocoDebugUnitTestReport --offline` | ✅ Reporte generado |
 | `./gradlew :app:assembleDebug --offline` | ✅ APK generado |
+| `./gradlew :app:assembleDebug --offline` (v3/Hilt) | ✅ APK `1.8.0` generado |
+| Arranque con Hilt | ✅ `SyncPassApplication`, grafo y seed sin errores |
 
 Artefactos:
 
@@ -397,6 +431,8 @@ Artefactos:
 | Offline-first | Implementado | Room + `pending_action`. |
 | Sync manual | Implementado | Botón y contador. |
 | Sync automática | Implementado | `SyncWorker` + WorkManager. |
+| Inyección de dependencias | Implementado | Hilt 2.60.1: `SyncPassApplication`, `DatabaseModule`, `NetworkModule`, `RepositoryModule`. |
+| Repositorio | Implementado | Interfaz `domain/repository` + `DefaultSyncPassRepository` inyectable. |
 | Documentación | Completa para el MVP | 14 documentos + presentación HTML. |
 | Web local (SyncPass-Web) | Implementado fuera de este repositorio | Django 5.2 + Tailwind, SQLite, 23 pruebas; ver `../../SyncPass-Web/docs/ARQUITECTURA_WEB.md`. |
 | Backend Spring Boot/EC2 | Pendiente | Fuera del repositorio actual. |
@@ -453,6 +489,7 @@ Ejecutar en un dispositivo o emulador con GPS y cámara:
 | Alta | Configurar Supabase y validar CRUD/sync remotos. | Flujo remoto comprobado. |
 | Alta | Verificación manual completa en dispositivo. | Evidencia para la defensa. |
 | Alta | Preparar respuestas de defensa individual. | Cubrir MVVM, offline-first, GPS y auth. |
+| Media | Pruebas de ViewModel con un `SyncPassRepository` falso. | Verificar estados sin Room ni Supabase. |
 | Media | Pruebas instrumentadas de GPS y cámara. | Cobertura de flujos nativos. |
 | Media | Sincronizar `responsable_cache`, `responsable_historial` y la auditoría con el esquema remoto. | Responsables e historial compartidos entre dispositivos. |
 | Media | Sincronizar `latitud`, `longitud` y `radio_validacion_metros` configurados desde la tarjeta. | Validación GPS consistente entre dispositivos. |

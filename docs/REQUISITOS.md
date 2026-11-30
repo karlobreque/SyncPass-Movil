@@ -79,7 +79,7 @@ Prioridad: **M** = Must, **S** = Should, **C** = Could.
 | RNF-10 | Resiliencia | Fallback local ante fallas de red o backend. | Repositorio devuelve caché/estado local sin crash. |
 | RNF-11 | Privacidad | Minimizar datos personales y usar datos ficticios en demo. | Seed sin PII real; solo correo/nombre para operar. |
 | RNF-12 | Observabilidad | Estado de sincronización visible. | Contador de pendientes y mensaje de resultado. |
-| RNF-13 | Cobertura | Cobertura de pruebas ≥ 30%. | JaCoCo: 82,7% instrucciones / 94,1% líneas en lógica de dominio. |
+| RNF-13 | Cobertura | Cobertura de pruebas ≥ 30%. | JaCoCo: 82,4% instrucciones / 93,7% líneas en lógica de dominio. |
 | RNF-14 | Apariencia | Respetar el tema del sistema y permitir forzar claro u oscuro. | Preferencia persistida; barras del sistema acordes al tema. |
 
 ## 4. Reglas de negocio
@@ -212,4 +212,4 @@ Prioridad: **M** = Must, **S** = Should, **C** = Could.
 | RF-35 | Campos `creadoPor`/`creadoEn` y `asistenciaRegistradoPor`/`asistenciaFecha` | `MappersTest` (7 casos). |
 | RF-36 | `LiveClock` en `DashboardScreen` | Manual. |
 | RF-29 | Pendiente: API Spring Boot/EC2 | Documentado en `ALCANCE.md`. |
-| RNF-13 | JaCoCo en `app/build.gradle.kts` | Reporte 82,7% instrucciones / 94,1% líneas. |
+| RNF-13 | JaCoCo en `app/build.gradle.kts` | Reporte 82,4% instrucciones / 93,7% líneas. |

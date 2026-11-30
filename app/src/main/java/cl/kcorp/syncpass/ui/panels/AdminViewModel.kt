@@ -5,12 +5,14 @@ import androidx.lifecycle.viewModelScope
 import cl.kcorp.syncpass.data.auth.UserSession
 import cl.kcorp.syncpass.data.model.Rol
 import cl.kcorp.syncpass.data.model.UsuarioItem
-import cl.kcorp.syncpass.data.repository.SyncPassRepository
+import cl.kcorp.syncpass.domain.repository.SyncPassRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 data class AdminUiState(
     val tab: Int = 0,
@@ -20,7 +22,10 @@ data class AdminUiState(
     val error: String? = null,
 )
 
-class AdminViewModel : ViewModel() {
+@HiltViewModel
+class AdminViewModel @Inject constructor(
+    private val repository: SyncPassRepository,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(AdminUiState())
     val state: StateFlow<AdminUiState> = _state.asStateFlow()
@@ -31,7 +36,7 @@ class AdminViewModel : ViewModel() {
         if (initialized) return
         initialized = true
         viewModelScope.launch {
-            SyncPassRepository.getOrCreateUsuario(session.email, session.name, session.role)
+            repository.getOrCreateUsuario(session.email, session.name, session.role)
             loadAll()
         }
     }
@@ -54,7 +59,7 @@ class AdminViewModel : ViewModel() {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
             val rolNombre = _state.value.roles.firstOrNull { it.idRol == idRol }?.nombre
-            val ok = SyncPassRepository.createUsuario(
+            val ok = repository.createUsuario(
                 idRol = idRol,
                 nombreUsuario = nombreUsuario,
                 nombreMostrar = nombreMostrar,
@@ -81,7 +86,7 @@ class AdminViewModel : ViewModel() {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
             val rolNombre = _state.value.roles.firstOrNull { it.idRol == idRol }?.nombre
-            val ok = SyncPassRepository.updateUsuario(
+            val ok = repository.updateUsuario(
                 idUsuario = usuario.idUsuario,
                 idRol = idRol,
                 nombreUsuario = nombreUsuario,
@@ -101,7 +106,7 @@ class AdminViewModel : ViewModel() {
     fun deleteUsuario(usuario: UsuarioItem) {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            val ok = SyncPassRepository.deleteUsuario(usuario.idUsuario)
+            val ok = repository.deleteUsuario(usuario.idUsuario)
             if (ok) {
                 _state.update {
                     it.copy(usuarios = it.usuarios.filter { u -> u.idUsuario != usuario.idUsuario })
@@ -114,8 +119,8 @@ class AdminViewModel : ViewModel() {
 
     private suspend fun loadAll() {
         _state.update { it.copy(loading = true) }
-        val roles = SyncPassRepository.getRoles()
-        val usuarios = SyncPassRepository.getUsuarios()
+        val roles = repository.getRoles()
+        val usuarios = repository.getUsuarios()
         _state.update { it.copy(usuarios = usuarios, roles = roles, loading = false) }
     }
 }

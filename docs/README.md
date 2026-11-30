@@ -126,6 +126,8 @@ Las cuentas institucionales de Cognito siguen disponibles desde el formulario no
 - Proyecto compartido por dos docentes (`104`) para probar responsables múltiples y visibilidad compartida.
 - Grabación automática de la demo en MP4 vertical de ~90 s, por segmentos y sin mostrar el acceso demo.
 - Persistencia offline con Room y cola explícita de sincronización.
+- Inyección de dependencias con **Hilt**: Room, OkHttp y el repositorio se construyen en módulos y se inyectan en los ViewModels.
+- Repositorio como interfaz (`domain/repository`) con implementación inyectable, lo que permite pruebas con dobles.
 - Sincronización manual desde un icono compacto con contador de pendientes y automática con WorkManager.
 - Pruebas unitarias y reporte JaCoCo.
 
@@ -154,8 +156,11 @@ SyncPass-Movil/
 │   │   ├── location/     # GPS y validador Haversine puro
 │   │   ├── model/        # Modelos de dominio
 │   │   ├── remote/       # Cliente Supabase/PostgREST
-│   │   ├── repository/   # Única fuente de verdad y fallback local
+│   │   ├── repository/   # Implementación inyectable del repositorio
 │   │   └── sync/         # WorkManager y cola pendiente
+│   ├── di/               # Módulos Hilt: Room, red y repositorio
+│   ├── domain/
+│   │   └── repository/   # Contrato SyncPassRepository
 │   ├── ui/
 │   │   ├── components/   # Componentes reutilizables
 │   │   ├── dashboard/    # Contenedor por rol y sincronización
@@ -163,7 +168,8 @@ SyncPass-Movil/
 │   │   ├── panels/       # Paneles Admin/Docente/Voluntario/Beneficiario
 │   │   ├── scanner/      # Cámara + ML Kit
 │   │   └── theme/        # Tema Compose
-│   └── MainActivity.kt
+│   ├── MainActivity.kt
+│   └── SyncPassApplication.kt  # @HiltAndroidApp y seed inicial
 ├── app/src/test/         # Pruebas unitarias JVM
 └── docs/                 # Documentación del proyecto
 ```

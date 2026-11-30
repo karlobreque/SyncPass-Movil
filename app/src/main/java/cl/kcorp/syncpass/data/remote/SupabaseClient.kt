@@ -10,7 +10,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
 
 class SupabaseException(
     val status: Int,
@@ -21,16 +22,16 @@ class SupabaseException(
 /**
  * Cliente mínimo de PostgREST/Supabase usando la anon key, equivalente al
  * cliente `@supabase/supabase-js` que usa la versión web.
+ *
+ * El `OkHttpClient` se inyecta desde `NetworkModule`, de modo que la
+ * configuración de red (timeouts, logging) queda en un solo lugar.
  */
-object SupabaseClient {
+@Singleton
+class SupabaseClient @Inject constructor(
+    private val http: OkHttpClient,
+) {
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
-
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .build()
 
     private fun baseUrl(): String {
         if (!SupabaseConfig.isConfigured) {

@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import cl.kcorp.syncpass.data.auth.UserSession
 import cl.kcorp.syncpass.data.model.Evento
 import cl.kcorp.syncpass.data.model.Inscripcion
@@ -48,7 +48,7 @@ private val beneficiarioTabs = listOf("Mi información", "Eventos", "Mi pase QR"
 
 @Composable
 fun BeneficiarioPanel(session: UserSession) {
-    val viewModel: BeneficiarioViewModel = viewModel(key = "beneficiario-${session.email}")
+    val viewModel: BeneficiarioViewModel = hiltViewModel(key = "beneficiario-${session.email}")
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(session.email) {

@@ -101,9 +101,9 @@ Resultado actual:
 
 | Métrica | Cobertura |
 | --- | --- |
-| Instrucciones | 82,7% |
-| Ramas | 79,3% |
-| Líneas | 94,1% |
+| Instrucciones | 82,4% |
+| Ramas | 78,6% |
+| Líneas | 93,7% |
 | Complejidad | 69,7% |
 | Métodos | 71,4% |
 | Clases | 81,8% |

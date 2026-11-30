@@ -8,11 +8,14 @@
 | Build | Android Gradle Plugin | 9.5.1 | Compilación Android. |
 | Build | Gradle + Kotlin DSL | Wrapper del proyecto | Automatización de tareas. |
 | UI | Jetpack Compose + Material 3 | BOM 2026.02.01 | Interfaz declarativa. |
-| Arquitectura | MVVM + Repository | — | Separación estricta de capas. |
+| Arquitectura | MVVM + Repository + Hilt | — | Separación estricta de capas e inyección de dependencias. |
+| DI | Hilt / Dagger | 2.60.1 | Room, red y repositorio inyectados. |
 | Concurrencia | Kotlin Coroutines + StateFlow | 1.10.2 | Asincronía y estado reactivo. |
 | Persistencia | Room | 2.8.5 | Base local offline-first. |
-| KSP | KSP | 2.3.12 | Generación de código de Room. |
+| KSP | KSP | 2.3.12 | Generación de código de Room y Hilt. |
 | Red | OkHttp | 4.12.0 | Cliente HTTP hacia Supabase/PostgREST. |
+| Red (logging) | OkHttp Logging Interceptor | 4.12.0 | Trazas HTTP solo en debug. |
+| Navegación | Navigation Compose | 2.8.5 | Dependencia de `hiltViewModel()` y navegación futura. |
 | JSON | Gson | 2.11.0 | Serialización/deserialización. |
 | Backend actual | Supabase PostgREST | — | API REST sobre PostgreSQL. |
 | Autenticación | AWS Cognito SDK para Android | 2.77.0 | Login, tokens y grupos. |
@@ -38,10 +41,20 @@
 
 - **View:** composables que renderizan estado y emiten eventos.
 - **ViewModel:** orquesta casos de uso, valida y expone `UiState`.
-- **Repository:** única fuente de verdad; decide remoto vs. caché/local y encola pendientes.
+- **Repository:** contrato en `domain/repository` y única fuente de verdad; decide remoto vs. caché/local y encola pendientes.
 - **Data sources:** Room (local), Supabase/PostgREST (remoto) y `LocationProvider` (hardware).
+- **DI:** Hilt construye `SyncPassDatabase`, `SyncPassDao`, `OkHttpClient` y el repositorio en módulos `SingletonComponent`.
 
-Esto permite probar la lógica de dominio sin emulador y cambiar el backend sin reescribir pantallas.
+Esto permite probar la lógica de dominio sin emulador, sustituir el repositorio por un doble en pruebas y cambiar el backend sin reescribir pantallas.
+
+### 2.2.1 Hilt
+
+- `SyncPassApplication` usa `@HiltAndroidApp` y siembra el dataset si Room está vacía.
+- `DatabaseModule` provee la base Room y el DAO.
+- `NetworkModule` provee el `OkHttpClient` con timeouts y logging solo en `debug`.
+- `RepositoryModule` vincula `SyncPassRepository` con `DefaultSyncPassRepository`.
+- `MainActivity` usa `@AndroidEntryPoint`; los paneles obtienen sus ViewModels con `hiltViewModel()`.
+- `SyncWorker` accede al repositorio mediante un `@EntryPoint`, sin duplicar la base de datos.
 
 ### 2.3 Room como fuente local
 

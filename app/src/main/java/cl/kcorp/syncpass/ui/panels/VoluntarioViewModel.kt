@@ -9,13 +9,15 @@ import cl.kcorp.syncpass.data.location.ValidacionUbicacion
 import cl.kcorp.syncpass.data.model.Evento
 import cl.kcorp.syncpass.data.model.Inscrito
 import cl.kcorp.syncpass.data.model.MetricasEvento
-import cl.kcorp.syncpass.data.repository.SyncPassRepository
+import cl.kcorp.syncpass.domain.repository.SyncPassRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 enum class VoluntarioView { EVENTOS, INSCRITOS, SCANNER }
 
@@ -32,7 +34,10 @@ data class VoluntarioUiState(
     val validacion: ValidacionUbicacion? = null,
 )
 
-class VoluntarioViewModel : ViewModel() {
+@HiltViewModel
+class VoluntarioViewModel @Inject constructor(
+    private val repository: SyncPassRepository,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(VoluntarioUiState())
     val state: StateFlow<VoluntarioUiState> = _state.asStateFlow()
@@ -42,18 +47,18 @@ class VoluntarioViewModel : ViewModel() {
     fun loadEventos(session: UserSession) {
         viewModelScope.launch {
             _state.update { it.copy(loading = true) }
-            val usuario = SyncPassRepository.getOrCreateUsuario(
+            val usuario = repository.getOrCreateUsuario(
                 session.email,
                 session.name,
                 session.role,
             )
             val eventos = if (usuario != null) {
-                SyncPassRepository.getEventosVisiblesPara(usuario)
+                repository.getEventosVisiblesPara(usuario)
             } else {
                 emptyList()
             }
             val metricas = eventos.associate { evento ->
-                evento.idEvento to SyncPassRepository.getMetricasEvento(evento.idEvento)
+                evento.idEvento to repository.getMetricasEvento(evento.idEvento)
             }
             _state.update { it.copy(eventos = eventos, metricas = metricas, loading = false) }
         }
@@ -162,10 +167,10 @@ class VoluntarioViewModel : ViewModel() {
             try {
                 _state.update { it.copy(scanStatus = "Procesando...") }
                 val lista = _state.value.inscritos.ifEmpty {
-                    SyncPassRepository.getInscritosByEvento(idEvento)
+                    repository.getInscritosByEvento(idEvento)
                 }
                 val inscripcion = lista.firstOrNull { it.idUsuario == idUsuario }
-                    ?: SyncPassRepository.getInscritosByEvento(idEvento)
+                    ?: repository.getInscritosByEvento(idEvento)
                         .firstOrNull { it.idUsuario == idUsuario }
 
                 if (inscripcion == null) {
@@ -173,7 +178,7 @@ class VoluntarioViewModel : ViewModel() {
                     return@launch
                 }
 
-                val resultado = SyncPassRepository.registrarAsistencia(
+                val resultado = repository.registrarAsistencia(
                     idInscripcion = inscripcion.idInscripcion,
                     latitud = ubicacion?.latitude,
                     longitud = ubicacion?.longitude,
@@ -188,8 +193,8 @@ class VoluntarioViewModel : ViewModel() {
                         "✅ Asistencia guardada. Se sincronizará al recuperar conexión."
                     }
                     val mensaje = "$encabezado\n${validacion.mensaje}"
-                    val inscritosActualizados = SyncPassRepository.getInscritosByEvento(idEvento)
-                    val metricasActualizadas = SyncPassRepository.getMetricasEvento(idEvento)
+                    val inscritosActualizados = repository.getInscritosByEvento(idEvento)
+                    val metricasActualizadas = repository.getMetricasEvento(idEvento)
                     _state.update {
                         it.copy(
                             scanStatus = mensaje,
@@ -222,7 +227,7 @@ class VoluntarioViewModel : ViewModel() {
 
     private fun loadInscritos(idEvento: Int) {
         viewModelScope.launch {
-            val inscritos = SyncPassRepository.getInscritosByEvento(idEvento)
+            val inscritos = repository.getInscritosByEvento(idEvento)
             _state.update { it.copy(inscritos = inscritos) }
         }
     }

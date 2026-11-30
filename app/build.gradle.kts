@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
     jacoco
 }
 
@@ -51,8 +52,8 @@ android {
         applicationId = "cl.kcorp.syncpass"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.7.0"
+        versionCode = 4
+        versionName = "1.8.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -90,6 +91,12 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0")
 
+    // Inyección de dependencias
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.hilt.navigation.compose)
+    implementation(libs.androidx.navigation.compose)
+
     // Sincronización en segundo plano de la cola offline
     implementation("androidx.work:work-runtime-ktx:2.10.5")
     testImplementation(libs.junit)
@@ -116,6 +123,7 @@ dependencies {
 
     // Red y JSON para consumir la API REST de Supabase
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation(libs.okhttp.logging.interceptor)
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 

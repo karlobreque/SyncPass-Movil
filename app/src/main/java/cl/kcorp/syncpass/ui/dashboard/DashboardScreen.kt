@@ -31,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import cl.kcorp.syncpass.data.auth.Role
 import cl.kcorp.syncpass.data.auth.UserSession
 import cl.kcorp.syncpass.ui.components.BrandLockup
@@ -54,7 +54,7 @@ fun DashboardScreen(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
 ) {
-    val viewModel: DashboardViewModel = viewModel()
+    val viewModel: DashboardViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
