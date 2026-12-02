@@ -37,6 +37,11 @@ import cl.kcorp.syncpass.data.model.TipoEntidadResponsable
 import cl.kcorp.syncpass.data.model.Usuario
 import cl.kcorp.syncpass.data.model.UsuarioItem
 import cl.kcorp.syncpass.data.model.calcularCambiosResponsables
+import cl.kcorp.syncpass.data.remote.AsistenciaSyncBody
+import cl.kcorp.syncpass.data.remote.BackendConfig
+import cl.kcorp.syncpass.data.remote.BackendException
+import cl.kcorp.syncpass.data.remote.BackendSyncDataSource
+import cl.kcorp.syncpass.data.remote.EncuestaSyncBody
 import cl.kcorp.syncpass.data.remote.SupabaseDataSource
 import cl.kcorp.syncpass.data.remote.SupabaseConfig
 import cl.kcorp.syncpass.data.remote.SupabaseException
@@ -69,6 +74,7 @@ class DefaultSyncPassRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val db: SyncPassDatabase,
     private val remote: SupabaseDataSource,
+    private val backend: BackendSyncDataSource,
 ) : SyncPassRepository {
 
     private val gson: Gson = GsonBuilder()
@@ -116,7 +122,12 @@ class DefaultSyncPassRepository @Inject constructor(
 
     private fun Throwable.isConnectivityError(): Boolean =
         this is IOException ||
-            (this is SupabaseException && (code == null || status >= 500))
+            (this is SupabaseException && (code == null || status >= 500)) ||
+            (this is BackendException && (status >= 500 || status == 408 || status == 429))
+
+    /** Hay un remoto de escritura: la API Spring Boot o Supabase como respaldo. */
+    private fun hayRemotoDeEscritura(): Boolean =
+        BackendConfig.isConfigured || SupabaseConfig.isConfigured
 
     /**
      * Reintenta una escritura quitando columnas que no existan en el esquema remoto.
@@ -1486,7 +1497,7 @@ class DefaultSyncPassRepository @Inject constructor(
             .takeIf { it == "VALIDADA" || it == "SIN_VALIDACION" }
             ?: "VALIDADA"
 
-        if (!SupabaseConfig.isConfigured || !isOnline()) {
+        if (!hayRemotoDeEscritura() || !isOnline()) {
             enqueueAsistencia(
                 idInscripcion = idInscripcion,
                 latitud = latitud,
@@ -1541,32 +1552,50 @@ class DefaultSyncPassRepository @Inject constructor(
         identificador: String,
         estadoValidacion: String,
         registradoPor: String?,
-    ): Result<Unit> = runCatching {
-        val body = JsonObject().apply {
-            addProperty("id_inscripcion", idInscripcion)
-            addProperty("fecha_marcacion", fechaMarcacion)
-            if (latitud == null) add("latitud", JsonNull.INSTANCE) else addProperty("latitud", latitud)
-            if (longitud == null) add("longitud", JsonNull.INSTANCE) else addProperty("longitud", longitud)
-            addProperty("estado_validacion", estadoValidacion)
-            addProperty("estado_sincronizacion", "SINCRONIZADO")
-            addProperty("identificador_operacion", identificador)
-            if (registradoPor.isNullOrBlank()) {
-                add("registrado_por", JsonNull.INSTANCE)
-            } else {
-                addProperty("registrado_por", registradoPor)
+    ): Result<Unit> {
+        if (BackendConfig.isConfigured) {
+            return runCatching {
+                backend.registrarAsistencia(
+                    AsistenciaSyncBody(
+                        idInscripcion = idInscripcion,
+                        latitud = latitud,
+                        longitud = longitud,
+                        fechaMarcacion = fechaMarcacion,
+                        estadoValidacion = estadoValidacion,
+                        identificadorOperacion = identificador,
+                        registradoPor = registradoPor,
+                    ),
+                )
             }
         }
-        retryWithoutUnknownColumns(body) {
-            remote.insert("asistencia", body)
-        }
-        Unit
-    }.recoverCatching { error ->
-        val duplicate = error is SupabaseException &&
-            (error.code == "23505" || error.message?.contains("duplicate", ignoreCase = true) == true)
-        if (duplicate) {
+
+        return runCatching {
+            val body = JsonObject().apply {
+                addProperty("id_inscripcion", idInscripcion)
+                addProperty("fecha_marcacion", fechaMarcacion)
+                if (latitud == null) add("latitud", JsonNull.INSTANCE) else addProperty("latitud", latitud)
+                if (longitud == null) add("longitud", JsonNull.INSTANCE) else addProperty("longitud", longitud)
+                addProperty("estado_validacion", estadoValidacion)
+                addProperty("estado_sincronizacion", "SINCRONIZADO")
+                addProperty("identificador_operacion", identificador)
+                if (registradoPor.isNullOrBlank()) {
+                    add("registrado_por", JsonNull.INSTANCE)
+                } else {
+                    addProperty("registrado_por", registradoPor)
+                }
+            }
+            retryWithoutUnknownColumns(body) {
+                remote.insert("asistencia", body)
+            }
             Unit
-        } else {
-            throw error
+        }.recoverCatching { error ->
+            val duplicate = error is SupabaseException &&
+                (error.code == "23505" || error.message?.contains("duplicate", ignoreCase = true) == true)
+            if (duplicate) {
+                Unit
+            } else {
+                throw error
+            }
         }
     }
 
@@ -1606,7 +1635,7 @@ class DefaultSyncPassRepository @Inject constructor(
     ): Result<Boolean> {
         val identificador = UUID.randomUUID().toString()
 
-        if (!SupabaseConfig.isConfigured || !isOnline()) {
+        if (!hayRemotoDeEscritura() || !isOnline()) {
             enqueueEncuesta(idInscripcion, calificacion, utilidad, comentarios, identificador)
             saveEncuestaLocal(idInscripcion, calificacion, utilidad, comentarios)
             return Result.success(false)
@@ -1641,18 +1670,34 @@ class DefaultSyncPassRepository @Inject constructor(
         utilidad: String,
         comentarios: String?,
         identificador: String,
-    ): Result<Unit> = runCatching {
-        val body = JsonObject().apply {
-            addProperty("id_inscripcion", idInscripcion)
-            addProperty("calificacion", calificacion)
-            addProperty("utilidad", utilidad)
-            if (comentarios.isNullOrBlank()) add("comentarios", JsonNull.INSTANCE) else addProperty("comentarios", comentarios)
-            addProperty("identificador_operacion", identificador)
+    ): Result<Unit> {
+        if (BackendConfig.isConfigured) {
+            return runCatching {
+                backend.registrarEncuesta(
+                    EncuestaSyncBody(
+                        idInscripcion = idInscripcion,
+                        calificacion = calificacion,
+                        utilidad = utilidad,
+                        comentarios = comentarios,
+                        identificadorOperacion = identificador,
+                    ),
+                )
+            }
         }
-        retryWithoutUnknownColumns(body) {
-            remote.upsert("encuesta", body, "id_inscripcion")
+
+        return runCatching {
+            val body = JsonObject().apply {
+                addProperty("id_inscripcion", idInscripcion)
+                addProperty("calificacion", calificacion)
+                addProperty("utilidad", utilidad)
+                if (comentarios.isNullOrBlank()) add("comentarios", JsonNull.INSTANCE) else addProperty("comentarios", comentarios)
+                addProperty("identificador_operacion", identificador)
+            }
+            retryWithoutUnknownColumns(body) {
+                remote.upsert("encuesta", body, "id_inscripcion")
+            }
+            Unit
         }
-        Unit
     }
 
     private suspend fun enqueueEncuesta(
@@ -1681,7 +1726,7 @@ class DefaultSyncPassRepository @Inject constructor(
 
     override suspend fun syncPending(): Int = syncMutex.withLock {
         val d = dao
-        if (!SupabaseConfig.isConfigured || !isOnline()) return@withLock 0
+        if (!hayRemotoDeEscritura() || !isOnline()) return@withLock 0
 
         var synced = 0
         d.pendingActions().forEach { action ->
