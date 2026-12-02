@@ -19,6 +19,7 @@ import androidx.core.view.WindowCompat
 import cl.kcorp.syncpass.data.auth.CognitoAuthManager
 import cl.kcorp.syncpass.data.auth.DemoAuth
 import cl.kcorp.syncpass.data.auth.JwtUtils
+import cl.kcorp.syncpass.data.auth.SessionTokenStore
 import cl.kcorp.syncpass.data.auth.UserSession
 import cl.kcorp.syncpass.data.sync.SyncScheduler
 import cl.kcorp.syncpass.ui.dashboard.DashboardScreen
@@ -61,6 +62,10 @@ class MainActivity : ComponentActivity() {
                 val authManager = remember { CognitoAuthManager(this@MainActivity) }
                 var session by remember { mutableStateOf<UserSession?>(null) }
                 var restoringSession by remember { mutableStateOf(true) }
+
+                LaunchedEffect(session) {
+                    SessionTokenStore.set(session?.tokens?.accessToken)
+                }
 
                 LaunchedEffect(authManager) {
                     val restored = withTimeoutOrNull(5_000) {

@@ -59,6 +59,16 @@ android {
 
         buildConfigField("String", "SUPABASE_URL", "\"${supabaseValue("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseValue("SUPABASE_ANON_KEY")}\"")
+
+        // API REST en Spring Boot (local, EC2 o API Gateway).
+        // Configurar en local.properties o como variable de entorno API_BASE_URL.
+        // Emulador Android: http://10.0.2.2:8081
+        val apiBaseUrl = (
+            localProperties.getProperty("API_BASE_URL")
+                ?: System.getenv("API_BASE_URL")
+                ?: ""
+            ).trim()
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
     buildTypes {

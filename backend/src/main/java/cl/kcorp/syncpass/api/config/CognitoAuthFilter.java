@@ -20,6 +20,8 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -36,6 +38,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * En el perfil local (y en la demo sin credenciales) queda deshabilitado.
  */
 @Component
+@Order(Ordered.LOWEST_PRECEDENCE - 20)
 public class CognitoAuthFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(CognitoAuthFilter.class);
@@ -130,6 +133,10 @@ public class CognitoAuthFilter extends OncePerRequestFilter {
 
     private boolean esPublica(HttpServletRequest request) {
         String path = request.getRequestURI();
+        int contextoLargo = request.getContextPath().length();
+        if (contextoLargo > 0 && path.startsWith(request.getContextPath())) {
+            path = path.substring(contextoLargo);
+        }
         return path.startsWith("/actuator/health")
             || path.startsWith("/actuator/info")
             || path.startsWith("/api/v1/public/")

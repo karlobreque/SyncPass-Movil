@@ -1,5 +1,7 @@
 package cl.kcorp.syncpass.di
 
+import cl.kcorp.syncpass.data.remote.BackendSyncDataSource
+import cl.kcorp.syncpass.data.remote.DefaultBackendSyncDataSource
 import cl.kcorp.syncpass.data.remote.DefaultSupabaseDataSource
 import cl.kcorp.syncpass.data.remote.SupabaseDataSource
 import cl.kcorp.syncpass.data.repository.DefaultSyncPassRepository
@@ -25,4 +27,10 @@ abstract class RepositoryModule {
     abstract fun bindSupabaseDataSource(
         implementation: DefaultSupabaseDataSource,
     ): SupabaseDataSource
+
+    @Binds
+    @Singleton
+    abstract fun bindBackendSyncDataSource(
+        implementation: DefaultBackendSyncDataSource,
+    ): BackendSyncDataSource
 }

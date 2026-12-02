@@ -4,11 +4,14 @@ spring:
   profiles:
     default: local
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: false
 
 server:
   port: ${PORT:8081}
+  servlet:
+    context-path: /api
   error:
     include-message: always
 
@@ -31,5 +34,4 @@ syncpass:
     user-pool-id: ${COGNITO_USER_POOL_ID:}
     client-id: ${COGNITO_CLIENT_ID:}
   sync:
-    # Máximo de acciones aceptadas en un lote de sincronización.
     max-acciones: ${SYNCPASS_MAX_ACCIONES:200}
